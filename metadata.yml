@@ -1,7 +1,9 @@
-group: Z3  # replace with your own group (A1, A2, B1, B2, C1, SC1)
+group: B1  # replace with your own group (A1, A2, B1, B2, C1, SC1)
 names:  # Replace with your own names (lastname first)
-  - Dupont Antoine
-  - Ntamack Romain
+  - Morra-Fischer Mathis
+  - Marguier Yohann
+  - Inkaya Efe
 emails:  # Replace with your own INSA email address
-  - antoine.dupont@insa-toulouse.fr
-  - romain.ntamack@insa-toulouse.fr
+  - morra-fische@insa-toulouse.fr
+  - inkaya@insa-toulouse.fr
+  - marguier@insa-toulouse.fr
