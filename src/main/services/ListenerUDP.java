@@ -7,7 +7,7 @@ import java.net.*;
 
 public class ListenerUDP{
 
-    private boolean running;
+    private boolean running = false;
     private byte[] buf;
     private int port;
     private DatagramSocket socket;
@@ -36,8 +36,8 @@ public class ListenerUDP{
     Methods
      */
 
-    public void startListening () throws IOException {
-        socket = new DatagramSocket(4445);
+    public void start () throws IOException {
+        socket = new DatagramSocket(this.port);
         running = true;
         buf = new byte[256];
 
@@ -50,7 +50,7 @@ public class ListenerUDP{
     }
 
     public void processInPacket(DatagramPacket inPacket) throws IOException{
-        String received = new String(inPacket.getData(), 0, inPacket.getLength());
+        String received = new String(inPacket.getData(), 1, inPacket.getLength()-1);
         System.out.println("Received: " + received);
 
         if (received.equals("end")) {
@@ -64,8 +64,8 @@ public class ListenerUDP{
     // send response to the client
     public void sendOutPacket(InetAddress senderAddress, int senderPort) throws IOException{
         DatagramPacket outPacket = new DatagramPacket(buf, buf.length, senderAddress, senderPort);
+
         socket.send(outPacket);
     }
-
 
 }

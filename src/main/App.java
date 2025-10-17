@@ -1,11 +1,22 @@
 package main;
 
-public class App 
+import main.services.ListenerUDP;
+import main.services.Server;
+
+import java.io.IOException;
+
+public class App
 {
     public static void main( String[] args )
     {
         System.out.println( "Hello World!" );
 
-        Server server = new Server();
+        ListenerUDP listener = new ListenerUDP(7777);
+        try {
+            listener.start();
+        }catch (IOException e){
+            System.out.println("IO Exception raised");
+        }
+
     }
 }
