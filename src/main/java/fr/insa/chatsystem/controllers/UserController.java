@@ -1,8 +1,7 @@
-package main.controllers;
-
-import main.models.User;
+package fr.insa.chatsystem.controllers;
 
 import java.util.HashMap;
+import fr.insa.chatsystem.models.User;
 
 public class UserController {
 

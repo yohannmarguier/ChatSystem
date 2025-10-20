@@ -1,7 +1,4 @@
-package main;
-
-import main.services.ListenerUDP;
-import main.services.Server;
+package fr.insa.chatsystem;
 
 import java.io.IOException;
 

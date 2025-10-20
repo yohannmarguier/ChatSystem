@@ -1,4 +1,4 @@
-package main.services;
+package fr.insa.chatsystem.services;
 
 import javax.imageio.IIOException;
 import java.io.IOException;

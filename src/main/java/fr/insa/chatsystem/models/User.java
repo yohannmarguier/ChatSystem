@@ -1,4 +1,6 @@
-package main.models;
+package fr.insa.chatsystem.models;
+
+import fr.insa.chatsystem.controllers.UserController;
 
 public class User {
 
@@ -27,7 +29,7 @@ public class User {
     }
 
     public void connect(UserController controller){
-        controller.connectedUser(this);
+        controller.connectUser(this);
     }
 
 }

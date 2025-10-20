@@ -1,4 +1,4 @@
-package main.models;
+package fr.insa.chatsystem.models;
 
 public class SenderUDP {
 }

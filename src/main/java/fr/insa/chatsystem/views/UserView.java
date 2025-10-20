@@ -1,4 +1,4 @@
-package main.views;
+package fr.insa.chatsystem.views;
 
 public class UserView {
 }
