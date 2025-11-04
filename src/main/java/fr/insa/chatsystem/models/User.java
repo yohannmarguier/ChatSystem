@@ -2,17 +2,19 @@ package fr.insa.chatsystem.models;
 
 import fr.insa.chatsystem.controllers.UserController;
 
+import java.net.DatagramSocket;
+
 public class User {
 
-    private String userID;
+    private int userID;
     public String userPseudo;
 
-    public User(String id, String pseudo){
+    public User(int id, String pseudo, DatagramSocket socket){
         this.userID = id;
         this.userPseudo = pseudo;
     }
 
-    public void setUserID(String id){
+    public void setUserID(int id){
         userID = id;
     }
 
@@ -20,7 +22,7 @@ public class User {
         userPseudo = pseudo;
     }
 
-    public String getUserID(){
+    public int getUserID(){
         return userID;
     }
 
