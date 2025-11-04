@@ -1,5 +1,6 @@
 package fr.insa.chatsystem;
 
+import javax.swing.*;
 import java.io.IOException;
 import java.net.*;
 
@@ -48,20 +49,25 @@ public class ListenerUDP{
         }
     }
 
-    public void processInPacket(DatagramPacket inPacket) throws IOException{
+    private void processInPacket(DatagramPacket inPacket) throws IOException{
         String received = new String(inPacket.getData(), 1, inPacket.getLength()-1);
         System.out.println("Received: " + received);
 
-        if (received.equals("end")) {
-            running = false;
-            return;
+        switch (received) {
+            case "init-connection":
+                return;
+            case "send-message":
+                return;
+            case "end":
+                running = false;
+                return;
         }
 
         sendOutPacket(inPacket.getAddress(), inPacket.getPort());
     }
 
     // send response to the client
-    public void sendOutPacket(InetAddress senderAddress, int senderPort) throws IOException{
+    private void sendOutPacket(InetAddress senderAddress, int senderPort) throws IOException{
         DatagramPacket outPacket = new DatagramPacket(buf, buf.length, senderAddress, senderPort);
 
         socket.send(outPacket);
