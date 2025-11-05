@@ -33,9 +33,9 @@ public class SenderUDP {
      * Methods
      */
 
-    public void sendMessage(String message, InetAddress targetAddress) throws IOException {
+    public void sendMessage(String message, InetAddress targetAddress, int targetPort) throws IOException {
         byte[] buffer = message.getBytes();
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, port);
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
         socket.send(packet);
     }
 

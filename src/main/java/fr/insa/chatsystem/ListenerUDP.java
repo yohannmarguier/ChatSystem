@@ -42,12 +42,24 @@ public class ListenerUDP{
         running = true;
         buf = new byte[256];
         System.out.println("ListenerUDP started on port " + port + "\n");
+    }
 
-        while (running) {
-            DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
-            socket.receive(inPacket);
-            processInPacket(inPacket);
+    public void stop(){
+        if (socket != null && !socket.isClosed()) {
+            socket.close();
         }
+        running = false;
+    }
+
+    public DatagramPacket receive() throws IOException {
+        buf = new byte[256];
+        DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
+        socket.receive(inPacket);
+        return inPacket;
+    }
+
+    public void async_receive(){
+
     }
 
     // Traitement paquet reçu
