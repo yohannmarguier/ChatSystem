@@ -1,5 +1,6 @@
 package fr.insa.chatsystem.controllers;
 
+import fr.insa.chatsystem.models.PseudoAlreadyExitExeption;
 import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
@@ -34,11 +35,11 @@ public class Connection implements IConnection {
         this.port = port;
     }
 
-    public void start(int id, String pseudo) throws IOException {
+    public void start(int id, String pseudo) throws IOException, PseudoAlreadyExitExeption {
         // request for connection
-        if (!connectAs(id, pseudo, this.port)) {
-            throw new IOException("Invalid Pseudo : " + pseudo + " is already in use");
-        }
+        this.senderUDP.open();
+        this.listenerUDP.start();
+        connectAs(id, pseudo, this.port);
 
         // Waiting for new connection
         waitingConnection();
@@ -49,7 +50,7 @@ public class Connection implements IConnection {
         this.listenerUDP.stop();
     }
 
-    private boolean connectAs(int id, String pseudo, int port) {
+    private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExitExeption {
         try{
             String message = "[init-connection]?"+"&id="+id+"&pseudo="+pseudo+"&port="+port;
             senderUDP.BroadcastMessage(message);
@@ -58,14 +59,9 @@ public class Connection implements IConnection {
             DatagramPacket response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
             processInPacket(response);
             this.isConnected = true;
-            return true;
-        }catch (SocketTimeoutException e){
+        }catch (SocketTimeoutException e) {
             //The client is alone in the network.
             this.isConnected = true;
-            return true;
-        }catch(IOException | IllegalStateException e){
-            System.out.println(e);
-            return false;
         }
     }
 
@@ -87,7 +83,7 @@ public class Connection implements IConnection {
         return data;
     }
 
-    private void processInPacket(DatagramPacket inPacket) throws IllegalStateException, IOException {
+    private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExitExeption, IOException {
         Map<String, String> data = extractDataFromPacket(inPacket);
         int id = Integer.parseInt(data.get("id"));
         String pseudo = data.get("pseudo");
@@ -111,7 +107,7 @@ public class Connection implements IConnection {
                 String contactListStr = data.get("contactList");
                 this.contactList.copyFromString(contactListStr);
             case "rejected-connection":
-                throw new IllegalStateException("Invalid Pseudo : " + pseudo + " is already in use");
+                throw new PseudoAlreadyExitExeption(pseudo);
             default:
                 /*
                 *

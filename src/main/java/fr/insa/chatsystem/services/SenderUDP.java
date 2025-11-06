@@ -19,13 +19,11 @@ public class SenderUDP {
 
     public SenderUDP(int port) throws IOException {
         this.port = port;
-        this.socket = new DatagramSocket();
     }
 
-    public SenderUDP(InetAddress address, int port) throws IOException {
+    public SenderUDP(InetAddress address, int port){
         this.port = port;
         this.address = address;
-        this.socket = new DatagramSocket();
     }
 
     /*
@@ -44,6 +42,10 @@ public class SenderUDP {
         InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
         DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, port);
         socket.send(packet);
+    }
+
+    public void open() throws IOException{
+        this.socket = new DatagramSocket();
     }
 
     public void close() {
