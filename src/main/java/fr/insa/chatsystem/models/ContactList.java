@@ -36,6 +36,7 @@ public class ContactList {
             return false;
         }
         this.connectedUsersList.put(pseudo, new User(id, pseudo, address, port));
+        this.nbConnectedUsers++;
         return true;
     }
 
