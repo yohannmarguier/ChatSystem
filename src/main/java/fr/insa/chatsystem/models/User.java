@@ -35,6 +35,6 @@ public class User {
 
     @Override
     public String toString() {
-        return "[id=" + userID + "&pseudo=" + userPseudo + "&address=" + address + "&port=" + port + "]";
+        return "[&id=" + userID + "&pseudo=" + userPseudo + "&address=" + address + "&port=" + port + "]";
     }
 }
