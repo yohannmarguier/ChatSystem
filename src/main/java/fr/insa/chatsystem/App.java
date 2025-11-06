@@ -1,9 +1,11 @@
 package fr.insa.chatsystem;
 
 import java.io.IOException;
-import java.net.DatagramPacket;
 import java.net.InetAddress;
 import java.net.SocketException;
+
+import fr.insa.chatsystem.controllers.Connection;
+import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
 
 public class App
 {
@@ -12,42 +14,24 @@ public class App
 
         System.out.println( "\nDémarrage de ChatSystem\n" );
 
-        // Test ListenerUDP
-        ListenerUDP listener = new ListenerUDP(7777);
-        new Thread(() -> {
-        try {
-            listener.start();
-            while (listener.isRunning()) {
-                try {
-                    DatagramPacket paquet = listener.receive();
-                    if (paquet == null) {
-                        continue;
-                    }
-                    String message = new String(paquet.getData(), 0, paquet.getLength());
-                    System.out.println(message);
-                } catch (SocketException e) {
-                    if (listener.isRunning()) {
-                        e.printStackTrace();
-                    }
-                    break;
-                }
+		// Initial port
+		int port = 7777;
+		int id = 0;
+		String pseudo = "Efe";
+		
+		// Initialize Connection
+		Connection connection = new Connection(port);
+		Thread t = new Thread(() -> {
+            try {
+                connection.start(id, pseudo);
+            } catch (IOException e) {
+                e.printStackTrace();
+            } catch (PseudoAlreadyExistsException e){
+                return;
             }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        }).start();
+        }, "StartConnection");
+		t.start();
 
-        // Test SenderUDP
-        try {
-            SenderUDP sender = new SenderUDP(7777);
-            //InetAddress addressDest = InetAddress.getByName("10.32.46.202");
-            sender.BroadcastMessage("HELLO");
-            //sender.wait(1000);
-            sender.BroadcastMessage("ça va ?");
-            sender.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
 
     }
 }
