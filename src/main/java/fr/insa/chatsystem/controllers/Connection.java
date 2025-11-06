@@ -122,7 +122,7 @@ public class Connection implements IConnection {
     }
 
     private void acceptConnection(InetAddress address, int port) throws IOException {
-        String message = "[accepted-connection]?contact-list="+this.contactList.toString();
+        String message = "[accepted-connection]?&contact-list="+this.contactList.toString();
         this.senderUDP.sendMessage(message, address, port);
     }
 
