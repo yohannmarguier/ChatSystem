@@ -54,10 +54,6 @@ public class ContactList {
 
     public boolean copyFromString(String s) {
         try{
-            if(instance == null){
-                instance = new ContactList(connectedUsersList);
-                return true;
-            }
             this.connectedUsersList = parseContactListString(s);
             this.nbConnectedUsers = connectedUsersList.size();
             return true;
