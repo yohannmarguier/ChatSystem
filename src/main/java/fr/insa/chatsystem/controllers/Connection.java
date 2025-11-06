@@ -1,12 +1,13 @@
 package fr.insa.chatsystem.controllers;
 
-import fr.insa.chatsystem.ListenerUDP;
-import fr.insa.chatsystem.SenderUDP;
+import fr.insa.chatsystem.services.ListenerUDP;
+import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.InetAddress;
+import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -17,6 +18,8 @@ public class Connection implements IConnection {
     private SenderUDP senderUDP;
     private ListenerUDP listenerUDP;
     private ContactList contactList;
+
+    private static int TIMOUT_AT_CONNECTION = 5000; // 5s
 
     protected boolean isConnected = false;
     protected boolean isListening = false;
@@ -52,8 +55,12 @@ public class Connection implements IConnection {
             senderUDP.BroadcastMessage(message);
 
             // receive the first response of the network
-            DatagramPacket response = listenerUDP.receive();
+            DatagramPacket response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
             processInPacket(response);
+            this.isConnected = true;
+            return true;
+        }catch (SocketTimeoutException e){
+            //The client is alone in the network.
             this.isConnected = true;
             return true;
         }catch(IOException | IllegalStateException e){
