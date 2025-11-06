@@ -15,9 +15,7 @@ public class SenderUDP {
      * Constructors
      */
 
-    public SenderUDP() {}
-
-    public SenderUDP(int port) throws IOException {
+    public SenderUDP(int port){
         this.port = port;
     }
 

@@ -1,6 +1,6 @@
 package fr.insa.chatsystem.controllers;
 
-import fr.insa.chatsystem.models.PseudoAlreadyExitExeption;
+import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
 import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
@@ -28,14 +28,14 @@ public class Connection implements IConnection {
     public int port;
 
     public Connection(int port) {
-        this.senderUDP = new SenderUDP();
+        this.senderUDP = new SenderUDP(port);
         this.listenerUDP = new ListenerUDP(port);
         this.contactList = ContactList.getInstance();
 
         this.port = port;
     }
 
-    public void start(int id, String pseudo) throws IOException, PseudoAlreadyExitExeption {
+    public void start(int id, String pseudo) throws IOException, PseudoAlreadyExistsException {
         // request for connection
         this.senderUDP.open();
         this.listenerUDP.start();
@@ -50,7 +50,7 @@ public class Connection implements IConnection {
         this.listenerUDP.stop();
     }
 
-    private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExitExeption {
+    private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExistsException {
         try{
             String message = "[init-connection]?"+"&id="+id+"&pseudo="+pseudo+"&port="+port;
             senderUDP.BroadcastMessage(message);
@@ -83,7 +83,7 @@ public class Connection implements IConnection {
         return data;
     }
 
-    private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExitExeption, IOException {
+    private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExistsException, IOException {
         Map<String, String> data = extractDataFromPacket(inPacket);
         int id = Integer.parseInt(data.get("id"));
         String pseudo = data.get("pseudo");
@@ -107,7 +107,7 @@ public class Connection implements IConnection {
                 String contactListStr = data.get("contactList");
                 this.contactList.copyFromString(contactListStr);
             case "rejected-connection":
-                throw new PseudoAlreadyExitExeption(pseudo);
+                throw new PseudoAlreadyExistsException(pseudo);
             default:
                 /*
                 *

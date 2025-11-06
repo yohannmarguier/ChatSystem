@@ -1,14 +1,12 @@
 package fr.insa.chatsystem.controllers;
 
-import fr.insa.chatsystem.models.PseudoAlreadyExitExeption;
+import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
 
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.util.Map;
 
 public interface IConnection {
 
-    public void start(int id, String Pseudo) throws IOException, PseudoAlreadyExitExeption;
+    public void start(int id, String Pseudo) throws IOException, PseudoAlreadyExistsException;
     public void stop();
 
     public boolean isConnected();

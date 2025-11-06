@@ -1,10 +1,10 @@
 package fr.insa.chatsystem.models;
 
-public class PseudoAlreadyExitExeption extends Exception {
+public class PseudoAlreadyExistsException extends Exception {
 
     private final String name;
 
-    public PseudoAlreadyExitExeption(String name) {
+    public PseudoAlreadyExistsException(String name) {
       this.name = name;
     }
 
