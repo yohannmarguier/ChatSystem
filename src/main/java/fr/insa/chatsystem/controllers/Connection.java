@@ -35,6 +35,14 @@ public class Connection implements IConnection {
         this.port = port;
     }
 
+    /**
+     *Uses to connect the client to the network and then to become a new server waiting for new connections
+     *
+     * @param id is the unique id the host
+     * @param pseudo is
+     * @throws IOException if UDP layer fail
+     * @throws PseudoAlreadyExistsException if a external host has already a User with the same pseudo in its ContactList
+     */
     public void start(int id, String pseudo) throws IOException, PseudoAlreadyExistsException {
         // request for connection
         this.senderUDP.open();
@@ -45,11 +53,23 @@ public class Connection implements IConnection {
         waitingConnection();
     }
 
+    /**
+     * closes properly the connection
+     */
     public void stop() {
         this.senderUDP.close();
         this.listenerUDP.stop();
     }
 
+    /**
+     * Ask the network for a new connection from the client
+     *
+     * @param id is the unique id the host
+     * @param pseudo of the client
+     * @param port of the client
+     * @throws IOException if UDP layer fails during communication
+     * @throws PseudoAlreadyExistsException if a external host has already a User with the same pseudo in its ContactList
+     */
     private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExistsException {
         try{
             String message = "[init-connection]?"+"&id="+id+"&pseudo="+pseudo+"&port="+port;
@@ -65,6 +85,14 @@ public class Connection implements IConnection {
         }
     }
 
+    /**
+     *return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet.
+     * The map will at least has a attribute "type" which is contained in the header of the DatagramPacket such as
+     * [type]
+     *
+     * @param packet is a DatagramPacket fill by a String in this format : [type]?&att1=v1&att2=v2...&attx=vx
+     * @return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet
+     */
     private Map<String, String> extractDataFromPacket(DatagramPacket packet){
         String message = new String (packet.getData());
 
@@ -83,6 +111,18 @@ public class Connection implements IConnection {
         return data;
     }
 
+    /**
+     * Process the appropriate action to do corresponding on the type of the DataPacket inPacket.
+     * There are four cases :
+     * - The "init-connection" where the packet passed in argument ask for connection
+     * - the "accepted-connection" where the packet passed in argument is a response for a connection request
+     * - the "rejected-connection" where the packet passed in argument is a response for a connection request
+     * - the "new-pseudo" where the packet passed in argument is a request from a User for change his pseudo in the network
+     *
+     * @param inPacket is the DatagramPaquet to process
+     * @throws PseudoAlreadyExistsException if a external host has already a User with the same pseudo in its ContactList
+     * @throws IOException if UDP layer fails during communication
+     */
     private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExistsException, IOException {
         Map<String, String> data = extractDataFromPacket(inPacket);
         int id = Integer.parseInt(data.get("id"));
@@ -108,6 +148,8 @@ public class Connection implements IConnection {
                 this.contactList.copyFromString(contactListStr);
             case "rejected-connection":
                 throw new PseudoAlreadyExistsException(pseudo);
+            case "new-pseudo":
+                return;
             default:
                 /*
                 *
@@ -118,17 +160,36 @@ public class Connection implements IConnection {
         }
     }
 
+    /**
+     * Starts a new thread which waits for new connection from future new user. It handles all DatagramPacket and passes it
+     * to the processInPacket();
+     */
     private void waitingConnection(){
         isListening = true;
         while(isListening){}
         return ;
     }
 
+    /**
+     * Creates and sends a message to the application at (address, port) with the type "accepted-connection" and it fills
+     * the message with its own ContactList
+     *
+     * @param address is the address of the machine which has initiated the connection
+     * @param port is the port of the machine at the 'address' which has initiated the connection
+     * @throws IOException if sending the message fails
+     */
     private void acceptConnection(InetAddress address, int port) throws IOException {
         String message = "[accepted-connection]?&contact-list="+this.contactList.toString();
         this.senderUDP.sendMessage(message, address, port);
     }
 
+    /**
+     * Creates and sends a message to the application at (address, port) with the type "rejected-connection"
+     *
+     * @param address is the address of the machine which has initiated the connection
+     * @param port is the port of the machine at the 'address' which has initiated the connection
+     * @throws IOException if sending the message fails
+     */
     private void rejectConnection(InetAddress address, int port) throws IOException {
         String message = "[rejected-connection]?";
         this.senderUDP.sendMessage(message, address, port);
