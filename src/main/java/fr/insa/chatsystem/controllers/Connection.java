@@ -146,6 +146,7 @@ public class Connection implements IConnection {
             case "accepted-connection":
                 String contactListStr = data.get("contactList");
                 this.contactList.copyFromString(contactListStr);
+                return;
             case "rejected-connection":
                 throw new PseudoAlreadyExistsException(pseudo);
             case "new-pseudo":
@@ -179,7 +180,7 @@ public class Connection implements IConnection {
      * @throws IOException if sending the message fails
      */
     private void acceptConnection(InetAddress address, int port) throws IOException {
-        String message = "[accepted-connection]?&contact-list="+this.contactList.toString();
+        String message = "[accepted-connection]?&contactList="+this.contactList.toString();
         this.senderUDP.sendMessage(message, address, port);
     }
 
