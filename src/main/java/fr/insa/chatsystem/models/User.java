@@ -17,6 +17,8 @@ public class User {
     private InetAddress address; // the InetAddress of the user
     private int port; // the port through which one can communicate with the user
 
+    /*-------------------------------------Constructors------------------------------------------------*/
+
     /**
      * Instantiates a new User which can be the HostUser, the User which stores the information about
      * the user which has starts the program, or it can be a PeerUser, which stores the information about
@@ -37,6 +39,8 @@ public class User {
         this.address = address;
         this.port = port;
     }
+
+    /*----------------------------------------------Methods------------------------------------------------------*/
 
 
     /**
@@ -73,6 +77,6 @@ public class User {
      */
     @Override
     public String toString() {
-        return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address + "&port=" + port + "]";
+        return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address.getHostAddress() + "&port=" + port + "]";
     }
 }

@@ -12,16 +12,13 @@ public class ContactList {
     private static ContactList instance;
 
     private HashMap<String, User> connectedUsersList;
-    private int nbConnectedUsers;
 
     private ContactList(){
-        this.nbConnectedUsers = 0;
         this.connectedUsersList = new HashMap<>();
     }
 
     private ContactList(HashMap<String, User> connectedUsersList){
         this.connectedUsersList = connectedUsersList;
-        this.nbConnectedUsers = connectedUsersList.size();
     }
 
     public static ContactList getInstance(){
@@ -31,12 +28,15 @@ public class ContactList {
         return ContactList.instance;
     }
 
+    public int size(){
+        return this.connectedUsersList.size();
+    }
+
     public boolean addUser(int id, String pseudo, InetAddress address,int port){
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
         }
         this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.peer, address, port));
-        this.nbConnectedUsers++;
         return true;
     }
 
@@ -56,7 +56,6 @@ public class ContactList {
     public boolean copyFromString(String s) {
         try{
             this.connectedUsersList = parseContactListString(s);
-            this.nbConnectedUsers = connectedUsersList.size();
             return true;
         }catch(IllegalArgumentException e){
             System.out.println(e);
