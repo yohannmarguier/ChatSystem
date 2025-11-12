@@ -72,31 +72,4 @@ public class ListenerUDP{
     public void async_receive(){
 
     }
-
-    // Traitement paquet reçu
-    private void processInPacket(DatagramPacket inPacket) throws IOException{
-        String received = new String(inPacket.getData(), 0, inPacket.getLength());
-        System.out.println("Received: " + received +
-                "\nfrom " + inPacket.getAddress().getHostAddress() + ":" + inPacket.getPort() + "\n");
-
-        switch (received) {
-            case "init-connection":
-                return;
-            case "send-message":
-                return;
-            case "end":
-                running = false;
-                return;
-        }
-
-        sendOutPacket(inPacket.getAddress(), inPacket.getPort());
-    }
-
-    // Envoyer une réponse au client
-    private void sendOutPacket(InetAddress senderAddress, int senderPort) throws IOException{
-        DatagramPacket outPacket = new DatagramPacket(buf, buf.length, senderAddress, senderPort);
-
-        socket.send(outPacket);
-    }
-
 }

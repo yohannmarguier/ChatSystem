@@ -11,9 +11,7 @@ public class SenderUDP {
     private InetAddress address;
     private int port;
 
-    /*
-     * Constructors
-     */
+    /* -----------------------------------Constructors---------------------------------------------- */
 
     public SenderUDP(int port){
         this.port = port;
@@ -24,9 +22,7 @@ public class SenderUDP {
         this.address = address;
     }
 
-    /*
-     * Methods
-     */
+    /*---------------------------------- Methods-----------------------------------------------*/
 
     public void sendMessage(String message, InetAddress targetAddress, int targetPort) throws IOException {
         byte[] buffer = message.getBytes();
@@ -51,10 +47,6 @@ public class SenderUDP {
             socket.close();
         }
     }
-
-    /*
-     * Getters & Setters
-     */
 
 }
 
