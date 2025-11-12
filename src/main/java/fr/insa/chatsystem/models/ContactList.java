@@ -35,7 +35,7 @@ public class ContactList {
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
         }
-        this.connectedUsersList.put(pseudo, new User(id, pseudo, address, port));
+        this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.peer, address, port));
         this.nbConnectedUsers++;
         return true;
     }
@@ -105,7 +105,7 @@ public class ContactList {
                 int port_num = Integer.parseInt(port);
                 InetAddress inet = InetAddress.getByName(address);
 
-                User user = new User(id_num, pseudo, inet, Integer.parseInt(port));
+                User user = new User(id_num, pseudo, User.Type.peer, inet, Integer.parseInt(port));
                 map.put(key, user);
             } catch (NumberFormatException e) {
                 throw new IllegalArgumentException("Invalid numeric value (id=" + id + ", port=" + port + ")", e);
