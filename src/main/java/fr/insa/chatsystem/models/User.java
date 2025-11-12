@@ -5,36 +5,74 @@ import java.net.InetAddress;
 
 public class User {
 
-    private int userID;
-    public String userPseudo;
-    private InetAddress address;
-    private int port;
+    public enum Type{
+        host,
+        peer;
+    }
 
-    public User(int id, String pseudo, InetAddress address, int port){
-        this.userID = id;
+    private int nID; // ensure user uniqueness over time, regardless of program executions
+    public String userPseudo; // the public pseudonym of the user in the network
+    private Type type;
+
+    private InetAddress address; // the InetAddress of the user
+    private int port; // the port through which one can communicate with the user
+
+    /**
+     * Instantiates a new User which can be the HostUser, the User which stores the information about
+     * the user which has starts the program, or it can be a PeerUser, which stores the information about
+     * another user connected to the network.
+     *
+     * @param id the identifier ensuring user uniqueness over time, regardless of program executions
+     * @param pseudo the public pseudonym of the user in the network
+     * @param type is the type of User to instantiate, a Type.host for the user of The machine running the program
+     *             and a Type.peer for the remote users (peers)
+     * @param address the InetAddress of the user
+     * @param port the port through which one can communicate with the user
+     */
+    public User(int id, String pseudo, Type type, InetAddress address, int port){
+        this.nID = id;
         this.userPseudo = pseudo;
+        this.type = type;
+
         this.address = address;
         this.port = port;
     }
 
-    public void setUserID(int id){
-        userID = id;
-    }
 
+    /**
+     * Modifies the pseudonym of the user;
+     *
+     * @param pseudo
+     */
     public void setUserPseudo(String pseudo){
         userPseudo = pseudo;
     }
 
+    /**
+     * Returns nID, the identifier ensuring user uniqueness over time, regardless of program executions.
+     */
     public int getUserID(){
-        return userID;
+        return this.nID;
     }
 
+    /**
+     * Returns the pseudonym of the User.
+     *
+     * @return userPseudo
+     */
     public String getUserPseudo(){
         return userPseudo;
     }
 
+    /**
+     * Returns a string which represent the instance of User, according to the convention :
+     * [&id=nID&pseudo=userPseudo&address=address&port=port]
+     * it does not contain the type of the user.
+     *
+     * @return a string representing the instance of User
+     */
     @Override
     public String toString() {
-        return "[&id=" + userID + "&pseudo=" + userPseudo + "&address=" + address + "&port=" + port + "]";
+        return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address + "&port=" + port + "]";
     }
 }
