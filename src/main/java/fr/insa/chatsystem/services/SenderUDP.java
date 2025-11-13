@@ -9,16 +9,13 @@ public class SenderUDP {
 
     private DatagramSocket socket;
     private InetAddress address;
-    private int port;
 
     /* -----------------------------------Constructors---------------------------------------------- */
 
-    public SenderUDP(int port){
-        this.port = port;
+    public SenderUDP(){
     }
 
-    public SenderUDP(InetAddress address, int port){
-        this.port = port;
+    public SenderUDP(InetAddress address){
         this.address = address;
     }
 
@@ -30,11 +27,11 @@ public class SenderUDP {
         socket.send(packet);
     }
 
-    public void BroadcastMessage(String message) throws IOException {
+    public void BroadcastMessage(String message, int targetPort) throws IOException {
         socket.setBroadcast(true);
         byte[] buffer = message.getBytes();
         InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, port);
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
         socket.send(packet);
     }
 

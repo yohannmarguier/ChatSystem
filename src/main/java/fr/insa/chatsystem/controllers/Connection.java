@@ -5,12 +5,14 @@ import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
 
+import javax.swing.plaf.synth.SynthOptionPaneUI;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.InetAddress;
 import java.net.SocketTimeoutException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLOutput;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -26,10 +28,10 @@ public class Connection implements IConnection {
     protected boolean isConnected = false;
     protected boolean isListening = false;
 
-    public int port;
+    public int port; // The port which be use for waiting new Client
 
     public Connection(int port) {
-        this.senderUDP = new SenderUDP(port);
+        this.senderUDP = new SenderUDP();
         this.listenerUDP = new ListenerUDP(port);
         this.contactList = ContactList.getInstance();
 
@@ -48,6 +50,7 @@ public class Connection implements IConnection {
         // request for connection
         this.senderUDP.open();
         this.listenerUDP.start();
+        System.out.println("[CONNECTION] Started!");
         connectAs(id, pseudo, this.port);
 
         // Waiting for new connection
@@ -67,7 +70,7 @@ public class Connection implements IConnection {
                 System.out.println("[SERVER-HOST] ListeningThread kill");
             };
         }
-        System.out.println("[SERVER-HOST] Connection Stopped!");
+        System.out.println("[CONNECTION] Stopped!");
     }
 
     /**
@@ -82,17 +85,23 @@ public class Connection implements IConnection {
     private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExistsException {
         try{
             String message = "[init-connection]?"+"&id="+id+"&pseudo="+pseudo+"&port="+port;
-            senderUDP.BroadcastMessage(message);
+            senderUDP.BroadcastMessage(message, this.port);
+
+            //local address of the machine
+            InetAddress localhost = InetAddress.getLocalHost();
 
             // receive the first response of the network
             DatagramPacket response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
-            processInPacket(response);
+            if(response!=null && !response.getAddress().getHostAddress().equals(localhost.getHostAddress())){
+                processInPacket(response);
+            }
             this.isConnected = true;
         }catch (SocketTimeoutException e) {
             //The client is alone in the network.
             this.isConnected = true;
         }
         this.listenerUDP.resetTimeOut();
+        System.out.println("[CLIENT-HOST] Connected to server!");
     }
 
     /**
@@ -143,6 +152,7 @@ public class Connection implements IConnection {
             Server Side
             **/
             case "init-connection":
+                System.out.printf("[SERVER-HOST] Init Connection Request from %s\n", pseudo);
                 boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
                 if (!isPseudoAvailable){
                     rejectConnection(inPacket.getAddress(), inPacket.getPort());
@@ -154,10 +164,12 @@ public class Connection implements IConnection {
             * Client side
             * */
             case "accepted-connection":
+                System.out.printf("[CLIENT-HOST] Accepted connection from %s\n", pseudo);
                 String contactListStr = data.get("contactList");
                 this.contactList.copyFromString(contactListStr);
                 return;
             case "rejected-connection":
+                System.out.println("[CLIENT-HOST] Rejected connection from server!");
                 throw new PseudoAlreadyExistsException(pseudo);
             case "new-pseudo":
                 return;
@@ -177,7 +189,10 @@ public class Connection implements IConnection {
      */
     private void waitingConnection(){
         this.isListening = true;
+
+        /* Thread which listen for new connection */
         this.listeningThread = new Thread(()->{
+            System.out.println("[SERVER-HOST] Listening for new connection!");
             while(true) {
                 try {
                     DatagramPacket packet = this.listenerUDP.receive();
