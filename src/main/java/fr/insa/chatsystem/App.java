@@ -11,11 +11,14 @@ public class App
 {
     public static void main(String[] args)
     {
+        if(args.length < 2) {
+            System.err.println("Usage: java App <IP> <port>");
+            System.exit(1);
+        }
 
-        System.out.println( "\nDémarrage de ChatSystem\n" );
+        System.out.println( "\nChatSystem Starting\n" );
 
 		// Initial port
-		int port = 7777; // default
         // try{
         //     if (args != null && args.length > 0){
         //         port = Integer.parseInt(args[0]);
@@ -24,11 +27,15 @@ public class App
         //     e.getStackTrace();
         // }
 
-		int id = 0;
-		String pseudo = "Efe";
+		int id = Integer.parseInt(args[0]);
+        int port = Integer.parseInt(args[1]);
+		String pseudo = "UserTest" +  id;
 		
 		// Initialize Connection
 		Connection connection = new Connection(port);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            connection.stop();
+        }));
 		Thread t = new Thread(() -> {
             try {
                 connection.start(id, pseudo);
