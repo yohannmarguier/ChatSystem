@@ -92,6 +92,7 @@ public class Connection implements IConnection {
             //The client is alone in the network.
             this.isConnected = true;
         }
+        this.listenerUDP.resetTimeOut();
     }
 
     /**
@@ -177,16 +178,19 @@ public class Connection implements IConnection {
     private void waitingConnection(){
         this.isListening = true;
         this.listeningThread = new Thread(()->{
-            try {
-                DatagramPacket packet = this.listenerUDP.receive();
-                processInPacket(packet);
-            }catch(IOException e){
-                System.out.println("[SERVER_HOST]: " + e.getMessage());
-            }catch (PseudoAlreadyExistsException e){
-                System.out.println("[SERVER-HOST]: Packet received is a response not a request ");
-            }
+            while(true) {
+                try {
 
+                    DatagramPacket packet = this.listenerUDP.receive();
+                    processInPacket(packet);
+                } catch (IOException e) {
+                    System.out.println("[SERVER_HOST]: " + e.getMessage());
+                } catch (PseudoAlreadyExistsException e) {
+                    System.out.println("[SERVER-HOST]: Packet received is a response not a request ");
+                }
+            }
         }, "SERVER-HOST");
+        this.listeningThread.setDaemon(true);
         return ;
     }
 

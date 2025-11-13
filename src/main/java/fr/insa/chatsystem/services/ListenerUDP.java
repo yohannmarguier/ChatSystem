@@ -69,6 +69,15 @@ public class ListenerUDP{
         return this.receive();
     }
 
+    public void resetTimeOut(){
+        try {
+            socket.setSoTimeout(0);
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+
+    }
+
     public void async_receive(){
 
     }
