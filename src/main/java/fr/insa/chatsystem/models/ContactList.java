@@ -58,7 +58,7 @@ public class ContactList {
             this.connectedUsersList = parseContactListString(s);
             return true;
         }catch(IllegalArgumentException e){
-            System.out.println(e);
+            System.out.println(e.getMessage());
             return false;
         }
 

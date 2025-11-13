@@ -20,7 +20,8 @@ public class Connection implements IConnection {
     private ListenerUDP listenerUDP;
     private ContactList contactList;
 
-    private static int TIMOUT_AT_CONNECTION = 5000; // 5s
+    private static int TIMOUT_AT_CONNECTION = 5000;
+    private Thread listeningThread;// 5s
 
     protected boolean isConnected = false;
     protected boolean isListening = false;
@@ -56,9 +57,17 @@ public class Connection implements IConnection {
     /**
      * closes properly the connection
      */
-    public void stop() {
+    public void stop(){
         this.senderUDP.close();
         this.listenerUDP.stop();
+        if(this.listeningThread != null){
+            try{
+                this.listeningThread.join();
+            }catch (InterruptedException e){
+                System.out.println("[SERVER-HOST] ListeningThread kill");
+            };
+        }
+        System.out.println("[SERVER-HOST] Connection Stopped!");
     }
 
     /**
@@ -166,8 +175,18 @@ public class Connection implements IConnection {
      * to the processInPacket();
      */
     private void waitingConnection(){
-        isListening = true;
-        while(isListening){}
+        this.isListening = true;
+        this.listeningThread = new Thread(()->{
+            try {
+                DatagramPacket packet = this.listenerUDP.receive();
+                processInPacket(packet);
+            }catch(IOException e){
+                System.out.println("[SERVER_HOST]: " + e.getMessage());
+            }catch (PseudoAlreadyExistsException e){
+                System.out.println("[SERVER-HOST]: Packet received is a response not a request ");
+            }
+
+        }, "SERVER-HOST");
         return ;
     }
 
