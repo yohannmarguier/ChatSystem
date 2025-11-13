@@ -5,14 +5,10 @@ import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
 
-import javax.swing.plaf.synth.SynthOptionPaneUI;
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.InetAddress;
-import java.net.SocketTimeoutException;
-import java.net.URLDecoder;
+import java.net.*;
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLOutput;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -84,15 +80,31 @@ public class Connection implements IConnection {
      */
     private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExistsException {
         try{
-            String message = "[init-connection]?"+"&id="+id+"&pseudo="+pseudo+"&port="+port;
+            String message = "[init-connection]?"+"id="+id+"&pseudo="+pseudo+"&port="+port;
             senderUDP.BroadcastMessage(message, this.port);
 
             //local address of the machine
-            InetAddress localhost = InetAddress.getLocalHost();
+            boolean bOwnPDUreceive = false;
+            DatagramPacket response=listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
+            InetAddress hostAddress = InetAddress.getLocalHost();
+
+//            while(response == null){
+//                response=this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION, InetAddress.getLocalHost());
+//            }
+
+//           while(!bOwnPDUreceive){
+//                response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
+//
+//                // get nId
+//                String str = new String (response.getData(), 0, response.getLength());
+//                int tagEnd = message.indexOf(']');
+//                String qs  = message.substring(tagEnd + 2);
+//                int nId = Integer.parseInt(qs.split("&")[0].split("=", 2)[0]);
+//
+//            }
 
             // receive the first response of the network
-            DatagramPacket response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
-            if(response!=null && !response.getAddress().getHostAddress().equals(localhost.getHostAddress())){
+            if(response!=null && !response.getAddress().getHostAddress().equals(Connection.getLocalAddress())){
                 processInPacket(response);
             }
             this.isConnected = true;
@@ -113,11 +125,12 @@ public class Connection implements IConnection {
      * @return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet
      */
     private Map<String, String> extractDataFromPacket(DatagramPacket packet){
-        String message = new String (packet.getData());
+        String message = new String (packet.getData(), 0, packet.getLength());
 
         int tagEnd = message.indexOf(']');
-        String type = message.substring(1, tagEnd);       // "init-connection"
-        String qs  = message.substring(tagEnd + 2);      // after "]?"
+        String type = message.substring(1, tagEnd);
+        // get everything after "]?"
+        String qs  = message.substring(tagEnd + 2);
 
         Map<String,String> data = new HashMap<>();
         data.put("type",type);
@@ -153,6 +166,7 @@ public class Connection implements IConnection {
             **/
             case "init-connection":
                 System.out.printf("[SERVER-HOST] Init Connection Request from %s\n", pseudo);
+
                 boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
                 if (!isPseudoAvailable){
                     rejectConnection(inPacket.getAddress(), inPacket.getPort());
@@ -217,7 +231,7 @@ public class Connection implements IConnection {
      * @throws IOException if sending the message fails
      */
     private void acceptConnection(InetAddress address, int port) throws IOException {
-        String message = "[accepted-connection]?&contactList="+this.contactList.toString();
+        String message = "[accepted-connection]?contactList="+this.contactList.toString();
         this.senderUDP.sendMessage(message, address, port);
     }
 
@@ -235,4 +249,31 @@ public class Connection implements IConnection {
 
     public boolean isConnected() {return isConnected;}
     public boolean isListening() {return isListening;}
+
+
+    /**
+     * Return the address of the machine. It guaranties to not return 127.0.0.1
+     *
+     * @return address of the machine or null if SocketException is raised
+     */
+    private static String getLocalAddress(){
+        try{
+            Enumeration en = NetworkInterface.getNetworkInterfaces();
+            while(en.hasMoreElements()){
+                NetworkInterface ni=(NetworkInterface) en.nextElement();
+                Enumeration ee = ni.getInetAddresses();
+                while(ee.hasMoreElements()) {
+                    InetAddress ia= (InetAddress) ee.nextElement();
+                    String str = ia.getHostAddress();
+                    if(7 <= str.length() && str.length() <= 15 && !str.equals("127.0.0.1") && !str.equals("0.0.0.0")){
+                        return str;
+                    }
+
+                }
+            }
+        }catch (SocketException e){
+            e.printStackTrace();
+        }
+        return null;
+    }
 }

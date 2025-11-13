@@ -179,29 +179,6 @@ class ListenerUDPTest {
         assertEquals(payload.length, pkt.getLength(), "Listener should still receive after a timeout");
     }
 
-    @Test
-    void async_receive() throws IOException {
-        int port = reserveFreeUdpPort();
-        listenerUnderTest = new ListenerUDP(port);
-        listenerUnderTest.start();
-
-        // Current implementation is a no-op. We assert it does not throw and does not change state.
-        assertDoesNotThrow(() -> listenerUnderTest.async_receive(), "async_receive() should be a safe no-op");
-        assertTrue(listenerUnderTest.isRunning(), "async_receive() should not stop or alter the listener");
-
-        // Subtle behavioral check: calling async_receive() must not consume queued data.
-        // We enqueue one datagram, then call async_receive(), then perform a blocking receive() and expect the payload.
-        byte[] payload = "async-noop".getBytes();
-        sendUdp(port, payload);
-
-        // Call the no-op method (should not affect buffering)
-        listenerUnderTest.async_receive();
-
-        DatagramPacket pkt = listenerUnderTest.receive();
-        assertArrayEquals(payload, slice(pkt.getData(), pkt.getOffset(), pkt.getLength()),
-                "async_receive() must not consume or alter buffered datagrams");
-    }
-
     /* ------------------------- Small utility ------------------------- */
 
     /**

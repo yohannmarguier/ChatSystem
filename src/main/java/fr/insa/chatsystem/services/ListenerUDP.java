@@ -57,6 +57,16 @@ public class ListenerUDP{
         return inPacket;
     }
 
+    public DatagramPacket receive(InetAddress pIgnoredAddress) throws IOException {
+        buf = new byte[256];
+        DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
+        socket.receive(inPacket);
+        if(!inPacket.getAddress().equals(pIgnoredAddress)){
+            return inPacket;
+        }
+        return null;
+    }
+
     /**
      *
      * @param timout is the time out in ms
@@ -64,10 +74,16 @@ public class ListenerUDP{
      * @throws IOException if socket.receive() fails
      * @throws SocketTimeoutException if time out expires
      */
-    public DatagramPacket receiveTimeOut(int timout) throws IOException, SocketTimeoutException {
+    public DatagramPacket receiveTimeOut(int timout) throws IOException {
         socket.setSoTimeout(timout);
         return this.receive();
     }
+
+    public DatagramPacket receiveTimeOut(int timout, InetAddress pIgnoredAddress) throws IOException{
+        socket.setSoTimeout(timout);
+        return this.receive(pIgnoredAddress);
+    }
+
 
     public void resetTimeOut(){
         try {
@@ -77,7 +93,7 @@ public class ListenerUDP{
         }
     }
 
-    public void async_receive(){
-
+    public DatagramSocket getSocket(){
+        return this.socket;
     }
 }
