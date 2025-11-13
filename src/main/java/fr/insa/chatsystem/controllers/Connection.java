@@ -180,7 +180,6 @@ public class Connection implements IConnection {
         this.listeningThread = new Thread(()->{
             while(true) {
                 try {
-
                     DatagramPacket packet = this.listenerUDP.receive();
                     processInPacket(packet);
                 } catch (IOException e) {

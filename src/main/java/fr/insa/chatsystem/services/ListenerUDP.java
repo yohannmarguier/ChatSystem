@@ -75,7 +75,6 @@ public class ListenerUDP{
         }catch (Exception e){
             e.printStackTrace();
         }
-
     }
 
     public void async_receive(){

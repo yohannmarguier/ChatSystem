@@ -9,13 +9,21 @@ import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
 
 public class App
 {
-    public static void main( String[] args )
+    public static void main(String[] args)
     {
 
         System.out.println( "\nDémarrage de ChatSystem\n" );
 
 		// Initial port
-		int port = 7777;
+		int port = 7777; // default
+        // try{
+        //     if (args != null && args.length > 0){
+        //         port = Integer.parseInt(args[0]);
+        //     }
+        // }catch (NumberFormatException e){
+        //     e.getStackTrace();
+        // }
+
 		int id = 0;
 		String pseudo = "Efe";
 		
