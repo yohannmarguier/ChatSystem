@@ -71,7 +71,7 @@ public class ListenerUDP{
 
     public void resetTimeOut(){
         try {
-            socket.setSoTimeout(0);
+        socket.setSoTimeout(0);
         }catch (Exception e){
             e.printStackTrace();
         }

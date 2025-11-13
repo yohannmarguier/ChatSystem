@@ -190,7 +190,7 @@ public class Connection implements IConnection {
                 }
             }
         }, "SERVER-HOST");
-        this.listeningThread.setDaemon(true);
+        this.listeningThread.start();
         return ;
     }
 
