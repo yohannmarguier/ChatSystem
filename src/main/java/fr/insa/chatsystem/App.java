@@ -39,21 +39,20 @@ public class App
 
         System.out.println( "\nChatSystem Starting\n" );
 		int id = Integer.parseInt(args[0]);
-        int port = 1117;
+        int port = 8888;
 		String pseudo = "UserTest" +  id;
 		
 		// Initialize Connection
-		PeerNetworkManager manager = new PeerNetworkManager(port);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            manager.stop();
-        }));
+        PeerNetworkManager manager = new PeerNetworkManager(port);
+        Runtime.getRuntime().addShutdownHook(new Thread(manager::stop));
+
 		Thread t = new Thread(() -> {
             try {
                 manager.start(id, pseudo);
             } catch (IOException e) {
                 e.printStackTrace();
             } catch (PseudoAlreadyExistsException e){
-                return;
+                System.out.println("Pseudo Exists");
             }
         }, "StartConnection");
 		t.start();

@@ -8,15 +8,14 @@ public class ListenerUDP{
 
     private boolean running = false;
     private byte[] buf;
-    private int port;
     private DatagramSocket socket;
 
     /*
      * Constructors
      */
 
-    public ListenerUDP(int port){
-        this.port = port;
+    public ListenerUDP(DatagramSocket socket){
+        this.socket = socket;
     }
 
     /*
@@ -28,7 +27,7 @@ public class ListenerUDP{
     }
 
     public int getPort(){
-        return port;
+        return socket.getPort();
     }
 
     /*
@@ -36,11 +35,10 @@ public class ListenerUDP{
      */
 
     // Démarer l'écoute
-    public void start () throws IOException {
-        socket = new DatagramSocket(this.port);
+    public void start (){
         running = true;
         buf = new byte[256];
-        System.out.println("ListenerUDP started on port " + port + "\n");
+        System.out.println("ListenerUDP started on port " + getPort() + "\n");
     }
 
     public void stop(){

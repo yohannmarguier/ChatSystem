@@ -5,6 +5,7 @@ import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
 
+import javax.xml.transform.Source;
 import java.io.IOException;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -15,11 +16,12 @@ import java.util.Map;
 
 public class PeerNetworkManager {
 
+    private DatagramSocket socket;
     private SenderUDP senderUDP;
     private ListenerUDP listenerUDP;
     private ContactList contactList;
 
-    private static int TIMOUT_AT_CONNECTION = 5000;
+    private static int TIMOUT_AT_CONNECTION = 10000;
     private Thread listeningThread;// 5s
 
     protected boolean isConnected = false;
@@ -28,8 +30,14 @@ public class PeerNetworkManager {
     public int port; // The port which be use for waiting new Client
 
     public PeerNetworkManager(int port) {
-        this.senderUDP = new SenderUDP();
-        this.listenerUDP = new ListenerUDP(port);
+        try{
+            this.socket = new DatagramSocket(port);
+        }catch (SocketException e){
+            e.printStackTrace();
+        }
+        this.senderUDP = new SenderUDP(socket);
+        this.listenerUDP = new ListenerUDP(socket);
+        System.out.printf("PORT = %d/%d\n", this.senderUDP.getPort(), this.listenerUDP.getPort());
         this.contactList = ContactList.getInstance();
 
         this.port = port;
@@ -49,6 +57,8 @@ public class PeerNetworkManager {
         this.listenerUDP.start();
         System.out.println("[CONNECTION] Started!");
         connectAs(id, pseudo, this.port);
+
+        System.out.println(ContactList.getInstance());
 
         // Waiting for new connection
         waitingConnection();
@@ -146,8 +156,6 @@ public class PeerNetworkManager {
      */
     private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExistsException, IOException {
         Map<String, String> data = PeerNetworkManager.extractDataFromPacket(inPacket);
-        int id = Integer.parseInt(data.get("id"));
-        String pseudo = data.get("pseudo");
 
         switch (data.get("type")) {
             /*//////////////////////////////////////////////
@@ -155,18 +163,28 @@ public class PeerNetworkManager {
             * //////////////////////////////////////////////*/
             case "init-connection":
                 if(isListening){
+                    int id = Integer.parseInt(data.get("id"));
+                    String pseudo = data.get("pseudo");
                     System.out.printf("[SERVER-HOST] Init Connection Request from %s\n", pseudo);
 
                     boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
+                    try{
+                        Thread.sleep(5000);
+                    }catch (InterruptedException e){
+                        Thread.currentThread().interrupt();
+                    }
                     if (!isPseudoAvailable){
                         rejectConnection(inPacket.getAddress(), inPacket.getPort());
                     }else{
                         acceptConnection(inPacket.getAddress(), inPacket.getPort());
+                        System.out.println(ContactList.getInstance());
                     }
                     return;
                 }
             case "request-new-pseudo":
                 if(isListening){
+                    int id = Integer.parseInt(data.get("id"));
+                    String pseudo = data.get("pseudo");
                     // check is the user who is requesting, is in the network
                 }
                 return;
@@ -175,7 +193,7 @@ public class PeerNetworkManager {
             * //////////////////////////////////////*/
             case "accepted-connection":
                 if(!isConnected){
-                    System.out.printf("[CLIENT-HOST] Accepted connection from %s\n", pseudo);
+                    System.out.printf("[CLIENT-HOST] Accepted connection from %s\n", "A CHANGER");
                     String contactListStr = data.get("contactList");
                     this.contactList.copyFromString(contactListStr);
                     return;
@@ -183,16 +201,16 @@ public class PeerNetworkManager {
             case "rejected-connection":
                 if(!isConnected){
                     System.out.println("[CLIENT-HOST] Rejected connection from server!");
-                    throw new PseudoAlreadyExistsException(pseudo);
+                    throw new PseudoAlreadyExistsException("A CHANGER");
                 }
             case "accepted-new-pseudo":
                 return;
             default:
                 /* Random pdu */
                 if(!isConnected){
-                    System.out.println("[CLIENT-HOST] Invalid PDU received from: "+inPacket.getAddress());
+                    System.out.println("[CLIENT-HOST] Invalid PDU received from: "+inPacket.getAddress()+":"+inPacket.getPort());
                 }else{
-                    System.out.println("[SERVER-HOST] Invalid PDU received from: "+inPacket.getAddress());
+                    System.out.println("[SERVER-HOST] Invalid PDU received from: "+inPacket.getAddress()+":"+inPacket.getPort());
                 }
                 return;
         }
@@ -220,7 +238,6 @@ public class PeerNetworkManager {
             }
         }, "SERVER-HOST");
         this.listeningThread.start();
-        return ;
     }
 
     /**
@@ -234,6 +251,7 @@ public class PeerNetworkManager {
     private void acceptConnection(InetAddress address, int port) throws IOException {
         String message = "[accepted-connection]?contactList="+this.contactList.toString();
         this.senderUDP.sendMessage(message, address, port);
+        System.out.printf("[SERVER-HOST] Accepts connection from %s port: %s\n", address, port);
     }
 
     /**
@@ -246,6 +264,7 @@ public class PeerNetworkManager {
     private void rejectConnection(InetAddress address, int port) throws IOException {
         String message = "[rejected-connection]?";
         this.senderUDP.sendMessage(message, address, port);
+        System.out.printf("[SERVER-HOST] Rejects connection from %s port: %s\n", address, port);
     }
 
     public boolean isConnected() {return isConnected;}
@@ -298,9 +317,11 @@ public class PeerNetworkManager {
         Map<String,String> data = new HashMap<>();
         data.put("type",type);
         for (String pair : qs.split("&")) {
-            String[] kv = pair.split("=", 2);
-            data.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
-                    URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
+            if(!pair.isEmpty()){
+                String[] kv = pair.split("=", 2);
+                data.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
+                        URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
+            }
         }
         return data;
     }
