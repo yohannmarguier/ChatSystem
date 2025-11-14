@@ -1,16 +1,13 @@
 package fr.insa.chatsystem.controllers;
 
-import fr.insa.chatsystem.models.JSONSerializable;
 import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
 import fr.insa.chatsystem.services.ListenerUDP;
 import fr.insa.chatsystem.services.SenderUDP;
 import fr.insa.chatsystem.models.ContactList;
 import org.json.JSONObject;
 
-import javax.xml.transform.Source;
 import java.io.IOException;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -61,8 +58,6 @@ public class PeerNetworkManager {
 
         System.out.println("[CONNECTION] Started!");
         connectAs(id, pseudo, this.port);
-
-        System.out.println(ContactList.getInstance());
 
         // Waiting for new connection
         waitingConnection();
@@ -118,7 +113,7 @@ public class PeerNetworkManager {
                 this.isConnected = true;
             }catch (SocketTimeoutException e) {
                 //The client is alone in the network.
-                ContactList.getInstance().addUser(id, pseudo, InetAddress.getByName(PeerNetworkManager.getLocalAddress()), port);
+                this.contactList.addUser(id, pseudo, InetAddress.getByName(PeerNetworkManager.getLocalAddress()), port);
                 this.isConnected = true;
             }
             this.listenerUDP.resetTimeOut();
@@ -192,7 +187,6 @@ public class PeerNetworkManager {
                         rejectConnection(inPacket.getAddress(), inPacket.getPort());
                     }else{
                         acceptConnection(inPacket.getAddress(), inPacket.getPort());
-                        System.out.println(ContactList.getInstance());
                     }
                     return;
                 }
@@ -220,7 +214,7 @@ public class PeerNetworkManager {
             case "accepted-new-pseudo":
                 return;
             default:
-                /* Random pdu */
+                /* Invalid pdu */
                 if(!isConnected){
                     System.out.println("[CLIENT-HOST] Invalid PDU received from: "+inPacket.getAddress()+":"+inPacket.getPort());
                 }else{
@@ -242,6 +236,7 @@ public class PeerNetworkManager {
             System.out.println("[SERVER-HOST] Listening for new connection!");
             while(true) {
                 try {
+                    System.out.println(this.contactList);
                     DatagramPacket packet = this.listenerUDP.receive();
                     processInPacket(packet);
                 } catch (IOException e) {
@@ -268,7 +263,7 @@ public class PeerNetworkManager {
         json.put("contact-list", this.contactList.toJSON());
 
         this.senderUDP.sendMessage(json.toString(), address, port);
-        System.out.printf("[SERVER-HOST] Accepts connection from %s port: %s\n", address, port);
+        System.out.printf("[-----------] Accepts connection from %s port: %s\n", address, port);
     }
 
     /**
@@ -282,7 +277,7 @@ public class PeerNetworkManager {
         JSONObject json = new JSONObject();
         json.put("type", "rejected-connection");
         this.senderUDP.sendMessage(json.toString(), address, port);
-        System.out.printf("[SERVER-HOST] Rejects connection from %s port: %s\n", address, port);
+        System.out.printf("[-----------] Rejects connection from %s port: %s\n", address, port);
     }
 
     public boolean isConnected() {return isConnected;}

@@ -50,8 +50,13 @@ public class ContactList implements JSONSerializable{
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
-        for(String key : this.connectedUsersList.keySet()){
-            sb.append(key + ": " + this.connectedUsersList.get(key).toString() + "\n");
+        int count = 1;
+        for(String key : this.connectedUsersList.keySet()) {
+            sb.append(key + ": " + this.connectedUsersList.get(key).toString());
+            if(count < this.connectedUsersList.keySet().size()){
+                sb.append("\n");
+            }
+            count++;
         }
         return sb.toString();
     }
