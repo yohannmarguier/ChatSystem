@@ -61,6 +61,15 @@ public class ContactList implements JSONSerializable{
         return sb.toString();
     }
 
+    public User getUserFromID(final int nId){
+        for(String pseudo : this.connectedUsersList.keySet()) {
+            User user = this.connectedUsersList.get(pseudo);
+            if (user.getUserID() == nId)
+                return user;
+        }
+        return null;
+    }
+
     @Override
     public JSONObject toJSON() {
         JSONObject json = new JSONObject();

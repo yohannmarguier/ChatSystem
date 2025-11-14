@@ -16,12 +16,12 @@ import java.util.Map;
 public class PeerNetworkManager {
 
     private DatagramSocket socket;
-    private SenderUDP senderUDP;
-    private ListenerUDP listenerUDP;
+    private final SenderUDP senderUDP;
+    private final ListenerUDP listenerUDP;
 
-    private ContactList contactList;
+    private final ContactList contactList;
 
-    private static int TIMOUT_AT_CONNECTION = 10000;
+    private static final int TIMOUT_AT_CONNECTION = 1000;
     private Thread listeningThread;// 5s
 
     protected boolean isConnected = false;
@@ -37,7 +37,6 @@ public class PeerNetworkManager {
         }
         this.senderUDP = new SenderUDP(socket);
         this.listenerUDP = new ListenerUDP(socket);
-        System.out.printf("PORT = %d/%d\n", this.senderUDP.getPort(), this.listenerUDP.getPort());
         this.contactList = ContactList.getInstance();
 
         this.port = port;
@@ -127,7 +126,6 @@ public class PeerNetworkManager {
             json.put("type", "request-change-pseudo");
             json.put("id", id);
             json.put("pseudo", new_pseudo);
-            json.put("port", this.port);
             senderUDP.BroadcastMessage(json.toString(), this.port);
 
             //local address of the machine
@@ -179,7 +177,7 @@ public class PeerNetworkManager {
 
                     boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
                     try{
-                        Thread.sleep(5000);
+                        Thread.sleep(500);
                     }catch (InterruptedException e){
                         Thread.currentThread().interrupt();
                     }

@@ -38,7 +38,6 @@ public class ListenerUDP{
     public void start (){
         running = true;
         buf = new byte[256];
-        System.out.println("ListenerUDP started on port " + getPort() + "\n");
     }
 
     public void stop(){

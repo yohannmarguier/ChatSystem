@@ -9,11 +9,11 @@ import java.net.SocketException;
 public class SenderUDP {
 
     private DatagramSocket socket;
+    private boolean isOpened = false;
 
     /* -----------------------------------Constructors---------------------------------------------- */
 
     public SenderUDP() throws SocketException{
-        this.socket = new DatagramSocket();
     }
 
     public SenderUDP(int port) throws SocketException{
@@ -33,7 +33,9 @@ public class SenderUDP {
     /*---------------------------------- Methods-----------------------------------------------*/
 
     public void open() throws IOException{
-        System.out.println("Sender is opened !");
+        if(!isOpened && this.socket == null){
+            socket = new DatagramSocket();
+        }
     }
 
     public void close() {
@@ -43,17 +45,21 @@ public class SenderUDP {
     }
 
     public void sendMessage(String message, InetAddress targetAddress, int targetPort) throws IOException {
-        byte[] buffer = message.getBytes();
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
-        socket.send(packet);
+        if(isOpened){
+            byte[] buffer = message.getBytes();
+            DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
+            socket.send(packet);
+        }
     }
 
     public void BroadcastMessage(String message, int targetPort) throws IOException {
-        socket.setBroadcast(true);
-        byte[] buffer = message.getBytes();
-        InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
-        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
-        socket.send(packet);
+        if(isOpened){
+            socket.setBroadcast(true);
+            byte[] buffer = message.getBytes();
+            InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
+            DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
+            socket.send(packet);
+        }
     }
 
 }

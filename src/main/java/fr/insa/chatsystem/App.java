@@ -13,26 +13,7 @@ public class App
 {
     public static void main(String[] args)
     {
-        // print local address
-        try{
-            Enumeration en = NetworkInterface.getNetworkInterfaces();
-            while(en.hasMoreElements()){
-                NetworkInterface ni=(NetworkInterface) en.nextElement();
-                Enumeration ee = ni.getInetAddresses();
-                while(ee.hasMoreElements()) {
-                    InetAddress ia= (InetAddress) ee.nextElement();
-                    String str = ia.getHostAddress();
-                    if(7 <= str.length() && str.length() <= 15 && !str.equals("127.0.0.1") && !str.equals("0.0.0.0")){
-                        System.out.println(str);
-                    }
-
-                }
-            }
-        }catch (SocketException e){
-            e.printStackTrace();
-        }
-
-        if(args.length < 2) {
+        if(args.length < 1) {
             System.err.println("Usage: java App <IP> <port>");
             System.exit(1);
         }
