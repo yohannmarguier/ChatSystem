@@ -1,9 +1,12 @@
 package fr.insa.chatsystem.models;
 
-import java.net.DatagramSocket;
-import java.net.InetAddress;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-public class User {
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+
+public class User implements JSONSerializable {
 
     public enum Type{
         host,
@@ -18,6 +21,10 @@ public class User {
     private int port; // the port through which one can communicate with the user
 
     /*-------------------------------------Constructors------------------------------------------------*/
+
+    private User(){
+
+    };
 
     /**
      * Instantiates a new User which can be the HostUser, the User which stores the information about
@@ -42,6 +49,12 @@ public class User {
 
     /*----------------------------------------------Methods------------------------------------------------------*/
 
+
+    public static User createFromJSON(JSONObject json) throws JSONException {
+        User user = new User();
+        user.copyFromJSON(json);
+        return user;
+    }
 
     /**
      * Modifies the pseudonym of the user;
@@ -78,5 +91,34 @@ public class User {
     @Override
     public String toString() {
         return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address.getHostAddress() + "&port=" + port + "]";
+    }
+
+    /*-------------------------------------JSONSerializable-Methods-----------------------------*/
+
+    @Override
+    public JSONObject toJSON() {
+        JSONObject json = new JSONObject();
+        json.put("id",this.nID);
+        json.put("pseudo",userPseudo);
+        json.put("address",address.getHostAddress());
+        json.put("port",port);
+        return json;
+    }
+
+    @Override
+    public String toJSONString() {
+        return toJSON().toString();
+    }
+
+    @Override
+    public void copyFromJSON(JSONObject json) throws JSONException {
+        this.nID = json.getInt("id");
+        this.userPseudo = json.getString("pseudo");
+        this.port = json.getInt("port");
+        try{
+            this.address = InetAddress.getByName(json.getString("address"));
+        }catch(UnknownHostException e){
+            throw new JSONException("Unknown host");
+        }
     }
 }

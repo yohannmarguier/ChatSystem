@@ -1,5 +1,8 @@
 package fr.insa.chatsystem.models;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.IOException;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -7,7 +10,7 @@ import java.net.UnknownHostException;
 import java.net.spi.InetAddressResolver;
 import java.util.HashMap;
 
-public class ContactList {
+public class ContactList implements JSONSerializable{
 
     private static ContactList instance;
 
@@ -52,6 +55,29 @@ public class ContactList {
         }
         return sb.toString();
     }
+
+    @Override
+    public JSONObject toJSON() {
+        JSONObject json = new JSONObject();
+        for(String key : this.connectedUsersList.keySet()){
+            json.put(key, this.connectedUsersList.get(key).toJSON());
+        }
+        return json;
+    }
+
+    @Override
+    public String toJSONString() {
+        return toJSON().toString();
+    }
+
+    @Override
+    public void copyFromJSON(JSONObject json) throws JSONException {
+        this.connectedUsersList = new HashMap<>();
+        for(String key: json.keySet()){
+            this.connectedUsersList.put(key, User.createFromJSON(json.getJSONObject(key)));
+        }
+    }
+
 
     public boolean copyFromString(String s) {
         try{
