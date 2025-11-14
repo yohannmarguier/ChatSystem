@@ -21,7 +21,7 @@ public class PeerNetworkManager {
 
     private final ContactList contactList;
 
-    private static final int TIMOUT_AT_CONNECTION = 10000;
+    private static final int TIMOUT_AT_CONNECTION = 1000;
     private Thread listeningThread;// 5s
 
     protected boolean isConnected = false;
@@ -177,7 +177,7 @@ public class PeerNetworkManager {
 
                     boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
                     try{
-                        Thread.sleep(5000);
+                        Thread.sleep(500);
                     }catch (InterruptedException e){
                         Thread.currentThread().interrupt();
                     }
