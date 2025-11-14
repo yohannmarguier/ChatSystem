@@ -8,11 +8,12 @@ import fr.insa.chatsystem.models.ContactList;
 import java.io.IOException;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 
-public class Connection implements IConnection {
+public class PeerNetworkManager {
 
     private SenderUDP senderUDP;
     private ListenerUDP listenerUDP;
@@ -26,7 +27,7 @@ public class Connection implements IConnection {
 
     public int port; // The port which be use for waiting new Client
 
-    public Connection(int port) {
+    public PeerNetworkManager(int port) {
         this.senderUDP = new SenderUDP();
         this.listenerUDP = new ListenerUDP(port);
         this.contactList = ContactList.getInstance();
@@ -79,32 +80,46 @@ public class Connection implements IConnection {
      * @throws PseudoAlreadyExistsException if a external host has already a User with the same pseudo in its ContactList
      */
     private void connectAs(int id, String pseudo, int port) throws IOException, PseudoAlreadyExistsException {
+        if(!this.isConnected){
+            try{
+                String sInitConnection = "[init-connection]?"+"id="+id+"&pseudo="+pseudo+"&port="+port;
+                senderUDP.BroadcastMessage(sInitConnection, this.port);
+
+                boolean bOwnPDUreceive = false;
+                DatagramPacket response = this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
+
+                if(response!=null){
+                    String localAddress = PeerNetworkManager.getLocalAddress();
+                    if(response.getAddress().getHostAddress().equals(localAddress)){
+                        bOwnPDUreceive = true;
+                        // It received our own packet so it try to get a new packet form peers
+                        response = this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
+                    }
+                }
+                processInPacket(response);
+                this.isConnected = true;
+            }catch (SocketTimeoutException e) {
+                //The client is alone in the network.
+                ContactList.getInstance().addUser(id, pseudo, InetAddress.getByName(PeerNetworkManager.getLocalAddress()), port);
+                this.isConnected = true;
+            }
+            this.listenerUDP.resetTimeOut();
+            System.out.println("[CLIENT-HOST] Connected to server!");
+        }
+    }
+
+    private void changePseudo(int id, String new_pseudo) throws IOException, PseudoAlreadyExistsException {
         try{
-            String message = "[init-connection]?"+"id="+id+"&pseudo="+pseudo+"&port="+port;
-            senderUDP.BroadcastMessage(message, this.port);
+            String sRequestNewPseudo = "[request-new-pseudo]?"+"id="+id+"&pseudo="+new_pseudo+"&port="+port;
+            senderUDP.BroadcastMessage(sRequestNewPseudo, this.port);
 
             //local address of the machine
             boolean bOwnPDUreceive = false;
             DatagramPacket response=listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
             InetAddress hostAddress = InetAddress.getLocalHost();
 
-//            while(response == null){
-//                response=this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION, InetAddress.getLocalHost());
-//            }
-
-//           while(!bOwnPDUreceive){
-//                response = listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
-//
-//                // get nId
-//                String str = new String (response.getData(), 0, response.getLength());
-//                int tagEnd = message.indexOf(']');
-//                String qs  = message.substring(tagEnd + 2);
-//                int nId = Integer.parseInt(qs.split("&")[0].split("=", 2)[0]);
-//
-//            }
-
             // receive the first response of the network
-            if(response!=null && !response.getAddress().getHostAddress().equals(Connection.getLocalAddress())){
+            if(response!=null && !response.getAddress().getHostAddress().equals(PeerNetworkManager.getLocalAddress())){
                 processInPacket(response);
             }
             this.isConnected = true;
@@ -117,82 +132,68 @@ public class Connection implements IConnection {
     }
 
     /**
-     *return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet.
-     * The map will at least has a attribute "type" which is contained in the header of the DatagramPacket such as
-     * [type]
-     *
-     * @param packet is a DatagramPacket fill by a String in this format : [type]?&att1=v1&att2=v2...&attx=vx
-     * @return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet
-     */
-    private Map<String, String> extractDataFromPacket(DatagramPacket packet){
-        String message = new String (packet.getData(), 0, packet.getLength());
-
-        int tagEnd = message.indexOf(']');
-        String type = message.substring(1, tagEnd);
-        // get everything after "]?"
-        String qs  = message.substring(tagEnd + 2);
-
-        Map<String,String> data = new HashMap<>();
-        data.put("type",type);
-        for (String pair : qs.split("&")) {
-            String[] kv = pair.split("=", 2);
-            data.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
-                    URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
-        }
-
-        return data;
-    }
-
-    /**
      * Process the appropriate action to do corresponding on the type of the DataPacket inPacket.
      * There are four cases :
      * - The "init-connection" where the packet passed in argument ask for connection
      * - the "accepted-connection" where the packet passed in argument is a response for a connection request
      * - the "rejected-connection" where the packet passed in argument is a response for a connection request
-     * - the "new-pseudo" where the packet passed in argument is a request from a User for change his pseudo in the network
+     * - the "request-new-pseudo" where the packet passed in argument is a request from a User for change his pseudo in the network
+     * - the "accepted-new-pseudo" where the packed passed in argument is the validation for changing the pseudo
      *
      * @param inPacket is the DatagramPaquet to process
      * @throws PseudoAlreadyExistsException if a external host has already a User with the same pseudo in its ContactList
      * @throws IOException if UDP layer fails during communication
      */
     private void processInPacket(DatagramPacket inPacket) throws PseudoAlreadyExistsException, IOException {
-        Map<String, String> data = extractDataFromPacket(inPacket);
+        Map<String, String> data = PeerNetworkManager.extractDataFromPacket(inPacket);
         int id = Integer.parseInt(data.get("id"));
         String pseudo = data.get("pseudo");
 
         switch (data.get("type")) {
-            /*
-            Server Side
-            **/
+            /*//////////////////////////////////////////////
+            *                  Server Side
+            * //////////////////////////////////////////////*/
             case "init-connection":
-                System.out.printf("[SERVER-HOST] Init Connection Request from %s\n", pseudo);
+                if(isListening){
+                    System.out.printf("[SERVER-HOST] Init Connection Request from %s\n", pseudo);
 
-                boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
-                if (!isPseudoAvailable){
-                    rejectConnection(inPacket.getAddress(), inPacket.getPort());
-                }else{
-                    acceptConnection(inPacket.getAddress(), inPacket.getPort());
+                    boolean isPseudoAvailable = this.contactList.addUser(id, pseudo, inPacket.getAddress(),  inPacket.getPort());
+                    if (!isPseudoAvailable){
+                        rejectConnection(inPacket.getAddress(), inPacket.getPort());
+                    }else{
+                        acceptConnection(inPacket.getAddress(), inPacket.getPort());
+                    }
+                    return;
+                }
+            case "request-new-pseudo":
+                if(isListening){
+                    // check is the user who is requesting, is in the network
                 }
                 return;
-            /*
-            * Client side
-            * */
+            /*//////////////////////////////////////
+            *               Client side
+            * //////////////////////////////////////*/
             case "accepted-connection":
-                System.out.printf("[CLIENT-HOST] Accepted connection from %s\n", pseudo);
-                String contactListStr = data.get("contactList");
-                this.contactList.copyFromString(contactListStr);
-                return;
+                if(!isConnected){
+                    System.out.printf("[CLIENT-HOST] Accepted connection from %s\n", pseudo);
+                    String contactListStr = data.get("contactList");
+                    this.contactList.copyFromString(contactListStr);
+                    return;
+                }
             case "rejected-connection":
-                System.out.println("[CLIENT-HOST] Rejected connection from server!");
-                throw new PseudoAlreadyExistsException(pseudo);
-            case "new-pseudo":
+                if(!isConnected){
+                    System.out.println("[CLIENT-HOST] Rejected connection from server!");
+                    throw new PseudoAlreadyExistsException(pseudo);
+                }
+            case "accepted-new-pseudo":
                 return;
             default:
-                /*
-                *
-                * insert the appropriate exception
-                *
-                * */
+                /* Random pdu */
+                if(!isConnected){
+                    System.out.println("[CLIENT-HOST] Invalid PDU received from: "+inPacket.getAddress());
+                }else{
+                    System.out.println("[SERVER-HOST] Invalid PDU received from: "+inPacket.getAddress());
+                }
                 return;
         }
     }
@@ -213,7 +214,7 @@ public class Connection implements IConnection {
                     processInPacket(packet);
                 } catch (IOException e) {
                     System.out.println("[SERVER_HOST]: " + e.getMessage());
-                } catch (PseudoAlreadyExistsException e) {
+                } catch (Exception e) {
                     System.out.println("[SERVER-HOST]: Packet received is a response not a request ");
                 }
             }
@@ -250,6 +251,7 @@ public class Connection implements IConnection {
     public boolean isConnected() {return isConnected;}
     public boolean isListening() {return isListening;}
 
+    /*--------------------------------------Static-Methods--------------------------*/
 
     /**
      * Return the address of the machine. It guaranties to not return 127.0.0.1
@@ -262,18 +264,44 @@ public class Connection implements IConnection {
             while(en.hasMoreElements()){
                 NetworkInterface ni=(NetworkInterface) en.nextElement();
                 Enumeration ee = ni.getInetAddresses();
-                while(ee.hasMoreElements()) {
-                    InetAddress ia= (InetAddress) ee.nextElement();
+                for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
                     String str = ia.getHostAddress();
-                    if(7 <= str.length() && str.length() <= 15 && !str.equals("127.0.0.1") && !str.equals("0.0.0.0")){
+
+                    // only addresses like xxx.xxx.xxx.xxx
+                    if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
                         return str;
                     }
-
                 }
             }
         }catch (SocketException e){
             e.printStackTrace();
         }
         return null;
+    }
+
+    /**
+     *return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet.
+     * The map will at least has a attribute "type" which is contained in the header of the DatagramPacket such as
+     * [type]
+     *
+     * @param packet is a DatagramPacket fill by a String in this format : [type]?&att1=v1&att2=v2...&attx=vx
+     * @return a Map<String,String> map where map.get(att) is equal to the value of the attributes passed in the packet
+     */
+    private static Map<String, String> extractDataFromPacket(DatagramPacket packet){
+        String message = new String (packet.getData(), 0, packet.getLength());
+
+        int tagEnd = message.indexOf(']');
+        String type = message.substring(1, tagEnd);
+        // get everything after "]?"
+        String qs  = message.substring(tagEnd + 2);
+
+        Map<String,String> data = new HashMap<>();
+        data.put("type",type);
+        for (String pair : qs.split("&")) {
+            String[] kv = pair.split("=", 2);
+            data.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
+                    URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
+        }
+        return data;
     }
 }
