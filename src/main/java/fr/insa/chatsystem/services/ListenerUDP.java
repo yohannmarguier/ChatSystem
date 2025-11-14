@@ -6,7 +6,7 @@ import java.net.*;
 
 public class ListenerUDP{
 
-    private boolean running = false;
+    private boolean listening = false;
     private byte[] buf;
     private DatagramSocket socket;
 
@@ -22,8 +22,8 @@ public class ListenerUDP{
      * Getters & Setters
      */
 
-    public boolean isRunning() {
-        return running;
+    public boolean isListening() {
+        return listening;
     }
 
     public int getPort(){
@@ -35,8 +35,11 @@ public class ListenerUDP{
      */
 
     // Démarer l'écoute
-    public void start (){
-        running = true;
+    public void start() throws IOException{
+        if(socket == null){
+            throw new IOException("Socket is null");
+        }
+        this.listening = true;
         buf = new byte[256];
     }
 
@@ -44,43 +47,66 @@ public class ListenerUDP{
         if (socket != null && !socket.isClosed()) {
             socket.close();
         }
-        running = false;
+        this.listening = false;
     }
 
     public DatagramPacket receive() throws IOException {
-        buf = new byte[256];
-        DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
-        socket.receive(inPacket);
-        return inPacket;
+        if(isListening()){
+            buf = new byte[256];
+            DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
+            socket.receive(inPacket);
+            return inPacket;
+        }else{
+            System.out.println("[ReceiverUDP] Error: Socket is closed");
+            throw new IOException("Socket is closed");
+        }
     }
 
     public DatagramPacket receive(InetAddress pIgnoredAddress) throws IOException {
-        buf = new byte[256];
-        DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
-        socket.receive(inPacket);
-        if(!inPacket.getAddress().equals(pIgnoredAddress)){
-            return inPacket;
+        if(isListening()){
+            DatagramPacket inPacket  = receive();
+            if(!inPacket.getAddress().equals(pIgnoredAddress)){
+                return inPacket;
+            }else{
+                return null;
+            }
+        }else{
+            System.out.println("[ReceiverUDP] Error: Socket is closed");
+            throw new IOException("Socket is closed");
         }
-        return null;
     }
 
-    /**
+    /**Returns a DatagramPack for the port if it has been received within TIMEOUT. It automatically reset
+     * the TIMEOUT
      *
      * @param timout is the time out in ms
      * @return the DatagramPacket filled by received data
      * @throws IOException if socket.receive() fails
-     * @throws SocketTimeoutException if time out expires
+     * @throws SocketTimeoutException if time out expires, It
      */
     public DatagramPacket receiveTimeOut(int timout) throws IOException {
         socket.setSoTimeout(timout);
-        return this.receive();
+        try{
+            DatagramPacket packet = this.receive();
+            resetTimeOut();
+            return packet;
+        }catch(IOException e){
+            resetTimeOut();
+            throw e;
+        }
     }
 
     public DatagramPacket receiveTimeOut(int timout, InetAddress pIgnoredAddress) throws IOException{
         socket.setSoTimeout(timout);
-        return this.receive(pIgnoredAddress);
+        try{
+            DatagramPacket packet = this.receive(pIgnoredAddress);
+            resetTimeOut();
+            return packet;
+        }catch(IOException e){
+            resetTimeOut();
+            throw e;
+        }
     }
-
 
     public void resetTimeOut(){
         try {

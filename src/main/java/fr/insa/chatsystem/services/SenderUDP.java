@@ -30,18 +30,24 @@ public class SenderUDP {
         return socket.getPort();
     }
 
+    public boolean isOpened(){
+        return isOpened;
+    }
+
     /*---------------------------------- Methods-----------------------------------------------*/
 
     public void open() throws IOException{
         if(!isOpened && this.socket == null){
             socket = new DatagramSocket();
         }
+        this.isOpened = true;
     }
 
     public void close() {
         if (socket != null && !socket.isClosed()) {
             socket.close();
         }
+        this.isOpened = false;
     }
 
     public void sendMessage(String message, InetAddress targetAddress, int targetPort) throws IOException {
@@ -49,6 +55,8 @@ public class SenderUDP {
             byte[] buffer = message.getBytes();
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
             socket.send(packet);
+        }else {
+            System.out.println("[SenderUDP] Error: Socket is closed");
         }
     }
 
@@ -59,6 +67,8 @@ public class SenderUDP {
             InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
             socket.send(packet);
+        }else{
+            System.out.println("[SenderUDP] Error: Socket is closed");
         }
     }
 
