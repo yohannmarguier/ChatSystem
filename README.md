@@ -24,3 +24,8 @@ As long as you make sure to keep the `metadata.yml` file at the root of this rep
       report.pdf
 
 In particular, you will soon have to replace this README with something that describes your own project.
+
+## Commands lines 
+mvn compile
+mvn dependency:copy-dependencies
+java -cp "target/classes;target/dependency/*" fr.insa.chatsystem.App <nId_user>
