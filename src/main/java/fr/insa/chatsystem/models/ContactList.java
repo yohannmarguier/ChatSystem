@@ -70,6 +70,10 @@ public class ContactList implements JSONSerializable{
         return null;
     }
 
+    public void print(){
+        System.out.println(this);
+    }
+
     @Override
     public JSONObject toJSON() {
         JSONObject json = new JSONObject();

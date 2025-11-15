@@ -8,10 +8,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.net.*;
-import java.util.Collections;
-import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 public class PeerNetworkManager {
 
@@ -27,6 +24,9 @@ public class PeerNetworkManager {
     protected boolean isConnected = false;
     protected boolean isListening = false;
 
+    protected ArrayList<String> localAddresses;
+    protected InetAddress usedAddress;
+
     public int port; // The port which be use for waiting new Client
 
     public PeerNetworkManager(int port) {
@@ -38,8 +38,9 @@ public class PeerNetworkManager {
         this.senderUDP = new SenderUDP(socket);
         this.listenerUDP = new ListenerUDP(socket);
         this.contactList = ContactList.getInstance();
-
         this.port = port;
+
+        this.localAddresses = PeerNetworkManager.getLocalAddresses();
     }
 
     /**
@@ -55,7 +56,7 @@ public class PeerNetworkManager {
         this.senderUDP.open();
         this.listenerUDP.start();
 
-        System.out.println("[CONNECTION] Started!");
+        System.out.println("[CONNECTION] Started !");
         connectAs(id, pseudo, this.port);
 
         // Waiting for new connection
@@ -101,8 +102,8 @@ public class PeerNetworkManager {
                 DatagramPacket response = this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
 
                 if(response!=null){
-                    String localAddress = PeerNetworkManager.getLocalAddress();
-                    if(response.getAddress().getHostAddress().equals(localAddress)){
+                    if(this.localAddresses.contains(response.getAddress().getHostAddress())){
+                        this.usedAddress = response.getAddress();
                         bOwnPDUreceive = true;
                         // It received our own packet so it try to get a new packet form peers
                         response = this.listenerUDP.receiveTimeOut(TIMOUT_AT_CONNECTION);
@@ -112,7 +113,7 @@ public class PeerNetworkManager {
                 this.isConnected = true;
             }catch (SocketTimeoutException e) {
                 //The client is alone in the network.
-                this.contactList.addUser(id, pseudo, InetAddress.getByName(PeerNetworkManager.getLocalAddress()), port);
+                this.contactList.addUser(id, pseudo, this.usedAddress, port);
                 this.isConnected = true;
             }
             this.listenerUDP.resetTimeOut();
@@ -134,9 +135,9 @@ public class PeerNetworkManager {
             InetAddress hostAddress = InetAddress.getLocalHost();
 
             // receive the first response of the network
-            if(response!=null && !response.getAddress().getHostAddress().equals(PeerNetworkManager.getLocalAddress())){
-                processInPacket(response);
-            }
+//            if(response!=null && !response.getAddress().getHostAddress().equals(PeerNetworkManager.getLocalAddress())){
+//                processInPacket(response);
+//            }
             this.isConnected = true;
         }catch (SocketTimeoutException e) {
             //The client is alone in the network.
@@ -234,13 +235,14 @@ public class PeerNetworkManager {
             System.out.println("[SERVER-HOST] Listening for new connection!");
             while(true) {
                 try {
-                    System.out.println(this.contactList);
+                    this.contactList.print();
                     DatagramPacket packet = this.listenerUDP.receive();
                     processInPacket(packet);
                 } catch (IOException e) {
-                    System.out.println("[SERVER_HOST]: " + e.getMessage());
+                    System.exit(-1);
                 } catch (Exception e) {
                     System.out.println("[SERVER-HOST]: Packet received is a response not a request ");
+                    System.exit(-2);
                 }
             }
         }, "SERVER-HOST");
@@ -288,7 +290,8 @@ public class PeerNetworkManager {
      *
      * @return address of the machine or null if SocketException is raised
      */
-    private static String getLocalAddress(){
+    private static ArrayList<String> getLocalAddresses(){
+        ArrayList<String> localAdresses = new ArrayList<>();
         try{
             Enumeration en = NetworkInterface.getNetworkInterfaces();
             while(en.hasMoreElements()){
@@ -299,14 +302,15 @@ public class PeerNetworkManager {
 
                     // only addresses like xxx.xxx.xxx.xxx
                     if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
-                        return str;
+                        localAdresses.add(str);
                     }
                 }
             }
+            return localAdresses;
         }catch (SocketException e){
             e.printStackTrace();
+            return localAdresses;
         }
-        return null;
     }
 
     /**

@@ -40,7 +40,6 @@ public class ListenerUDP{
             throw new IOException("Socket is null");
         }
         this.listening = true;
-        buf = new byte[256];
     }
 
     public void stop(){
@@ -52,7 +51,7 @@ public class ListenerUDP{
 
     public DatagramPacket receive() throws IOException {
         if(isListening()){
-            buf = new byte[256];
+            buf = new byte[1024000];
             DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
             socket.receive(inPacket);
             return inPacket;
