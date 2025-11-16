@@ -1,37 +1,50 @@
-# ~~Burn~~ Replace with your own after reading
+# Chatsystem
 
-This private repository is created for you so that your teachers have access to it.
+This project implements a distributed chat system between multiple users on the same local network.  
+The goal is to implement a Java application that allows:
+- automatic discovery of contacts on the network,
+- message exchange between users,
+- an architecture without any central component.
 
-## Identify yourself
+The project is carried out as part of the **Advanced Programming in Java – INSA 4IR** module.
 
-Before anything, **complete the `metadata.yml` with your own information.** 
+## Prerequisites
 
-This is the file that we will use to identify the teacher responsible for the repository and assign the grades to the participating students.
+- **Java** 25
+- **Maven** 3.x
+- Access to a local network allowing communication between several machines.
 
-## Take ownership
+## Compilation
 
-As long as you make sure to keep the `metadata.yml` file at the root of this repository, you are free to do anything. Our suggestion would be to have it organized into something like the following:
+From the root of the repository:
 
-    .gitignore
-    metadata.yml
-    pom.xml
-    README.md
-    src/
-      main/
-      test/
-    doc/
-      uml/
-      report.pdf
-
-In particular, you will soon have to replace this README with something that describes your own project.
-
-## Commands lines 
-mvn compile  
-
+```bash
+mvn compile
 mvn dependency:copy-dependencies
+```
 
-Windows:
+## Execution
+The entry point of the application is the `fr.insa.chatsystem.App` class.
+The program takes one command-line parameter: a user identifier (`nId_user`) (an integer) used to distinguish different users on the network.
+
+### Windows:
+```bash
 java -cp "target/classes;target/dependency/*" fr.insa.chatsystem.App <nId_user>
-
-OSX/Linux:
+```
+### OSX/Linux:
+```bash
 java -cp "target/classes:target/dependency/*" fr.insa.chatsystem.App <nId_user>
+```
+
+Replace `<nId_user>` with an integer (e.g. 1, 2, etc.).
+
+## Testing
+
+  ```bash
+  mvn test
+  ```
+
+## Authors
+  - Marguier Yohann
+  - Inkaya Efe
+  - Morra-Fischer Mathis
