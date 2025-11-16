@@ -56,7 +56,6 @@ public class ListenerUDP{
             socket.receive(inPacket);
             return inPacket;
         }else{
-            System.out.println("[ReceiverUDP] Error: Socket is closed");
             throw new IOException("Socket is closed");
         }
     }
@@ -89,7 +88,7 @@ public class ListenerUDP{
             DatagramPacket packet = this.receive();
             resetTimeOut();
             return packet;
-        }catch(IOException e){
+        }catch(Exception e){
             resetTimeOut();
             throw e;
         }
@@ -101,7 +100,7 @@ public class ListenerUDP{
             DatagramPacket packet = this.receive(pIgnoredAddress);
             resetTimeOut();
             return packet;
-        }catch(IOException e){
+        }catch(Exception e){
             resetTimeOut();
             throw e;
         }

@@ -6,7 +6,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketException;
 
-public class SenderUDP {
+public class SenderUDP{
 
     private DatagramSocket socket;
     private boolean isOpened = false;
@@ -64,6 +64,7 @@ public class SenderUDP {
         if(isOpened){
             socket.setBroadcast(true);
             byte[] buffer = message.getBytes();
+
             InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
             DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
             socket.send(packet);

@@ -6,6 +6,10 @@ import org.json.JSONObject;
 public interface JSONSerializable {
 
     JSONObject toJSON();
-    String toJSONString();
+    default String toJSONString(){
+        return toJSON().toString();
+    };
     void copyFromJSON(JSONObject json) throws JSONException;
+
 }
+

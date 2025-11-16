@@ -61,14 +61,14 @@ public class User implements JSONSerializable {
      *
      * @param pseudo
      */
-    public void setUserPseudo(String pseudo){
+    public void setPseudo(String pseudo){
         userPseudo = pseudo;
     }
 
     /**
      * Returns nID, the identifier ensuring user uniqueness over time, regardless of program executions.
      */
-    public int getUserID(){
+    public int getID(){
         return this.nID;
     }
 
@@ -77,7 +77,7 @@ public class User implements JSONSerializable {
      *
      * @return userPseudo
      */
-    public String getUserPseudo(){
+    public String getPseudo(){
         return userPseudo;
     }
 
