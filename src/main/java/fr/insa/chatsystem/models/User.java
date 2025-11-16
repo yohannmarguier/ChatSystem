@@ -1,35 +1,124 @@
 package fr.insa.chatsystem.models;
 
-import fr.insa.chatsystem.controllers.UserController;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-public class User {
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 
-    private String userID;
-    public String userPseudo;
+public class User implements JSONSerializable {
 
-    public User(String id, String pseudo){
-        this.userID = id;
+    public enum Type{
+        host,
+        peer;
+    }
+
+    private int nID; // ensure user uniqueness over time, regardless of program executions
+    public String userPseudo; // the public pseudonym of the user in the network
+    private Type type;
+
+    private InetAddress address; // the InetAddress of the user
+    private int port; // the port through which one can communicate with the user
+
+    /*-------------------------------------Constructors------------------------------------------------*/
+
+    private User(){
+
+    };
+
+    /**
+     * Instantiates a new User which can be the HostUser, the User which stores the information about
+     * the user which has starts the program, or it can be a PeerUser, which stores the information about
+     * another user connected to the network.
+     *
+     * @param id the identifier ensuring user uniqueness over time, regardless of program executions
+     * @param pseudo the public pseudonym of the user in the network
+     * @param type is the type of User to instantiate, a Type.host for the user of The machine running the program
+     *             and a Type.peer for the remote users (peers)
+     * @param address the InetAddress of the user
+     * @param port the port through which one can communicate with the user
+     */
+    public User(int id, String pseudo, Type type, InetAddress address, int port){
+        this.nID = id;
         this.userPseudo = pseudo;
+        this.type = type;
+
+        this.address = address;
+        this.port = port;
     }
 
-    public void setUserID(String id){
-        userID = id;
+    /*----------------------------------------------Methods------------------------------------------------------*/
+
+
+    public static User createFromJSON(JSONObject json) throws JSONException {
+        User user = new User();
+        user.copyFromJSON(json);
+        return user;
     }
 
+    /**
+     * Modifies the pseudonym of the user;
+     *
+     * @param pseudo
+     */
     public void setUserPseudo(String pseudo){
         userPseudo = pseudo;
     }
 
-    public String getUserID(){
-        return userID;
+    /**
+     * Returns nID, the identifier ensuring user uniqueness over time, regardless of program executions.
+     */
+    public int getUserID(){
+        return this.nID;
     }
 
+    /**
+     * Returns the pseudonym of the User.
+     *
+     * @return userPseudo
+     */
     public String getUserPseudo(){
         return userPseudo;
     }
 
-    public void connect(UserController controller){
-        controller.connectUser(this);
+    /**
+     * Returns a string which represent the instance of User, according to the convention :
+     * [&id=nID&pseudo=userPseudo&address=address&port=port]
+     * it does not contain the type of the user.
+     *
+     * @return a string representing the instance of User
+     */
+    @Override
+    public String toString() {
+        return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address.getHostAddress() + "&port=" + port + "]";
     }
 
+    /*-------------------------------------JSONSerializable-Methods-----------------------------*/
+
+    @Override
+    public JSONObject toJSON() {
+        JSONObject json = new JSONObject();
+        json.put("id",this.nID);
+        json.put("pseudo",userPseudo);
+        json.put("address",address.getHostAddress());
+        json.put("port",port);
+        return json;
+    }
+
+    @Override
+    public String toJSONString() {
+        return toJSON().toString();
+    }
+
+    @Override
+    public void copyFromJSON(JSONObject json) throws JSONException {
+        this.nID = json.getInt("id");
+        this.userPseudo = json.getString("pseudo");
+        this.port = json.getInt("port");
+        try{
+            this.address = InetAddress.getByName(json.getString("address"));
+        }catch(UnknownHostException e){
+            throw new JSONException("Unknown host");
+        }
+    }
 }

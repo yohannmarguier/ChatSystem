@@ -1,71 +1,121 @@
 package fr.insa.chatsystem.services;
 
-import javax.imageio.IIOException;
 import java.io.IOException;
 import java.net.*;
 
 
 public class ListenerUDP{
 
-    private boolean running = false;
+    private boolean listening = false;
     private byte[] buf;
-    private int port;
     private DatagramSocket socket;
 
     /*
-    Getter & Setters
+     * Constructors
      */
 
-    public boolean isRunning() {
-        return running;
+    public ListenerUDP(DatagramSocket socket){
+        this.socket = socket;
+    }
+
+    /*
+     * Getters & Setters
+     */
+
+    public boolean isListening() {
+        return listening;
     }
 
     public int getPort(){
-        return port;
+        return socket.getPort();
     }
 
     /*
-    Constructors
+     * Methods
      */
 
-    public ListenerUDP(int port){
-        this.port = port;
+    // Démarer l'écoute
+    public void start() throws IOException{
+        if(socket == null){
+            throw new IOException("Socket is null");
+        }
+        this.listening = true;
     }
 
-    /*
-    Methods
-     */
+    public void stop(){
+        if (socket != null && !socket.isClosed()) {
+            socket.close();
+        }
+        this.listening = false;
+    }
 
-    public void start () throws IOException {
-        socket = new DatagramSocket(this.port);
-        running = true;
-        buf = new byte[256];
-
-        while (running) {
+    public DatagramPacket receive() throws IOException {
+        if(isListening()){
+            buf = new byte[1024000];
             DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
             socket.receive(inPacket);
-
-            processInPacket(inPacket);
+            return inPacket;
+        }else{
+            System.out.println("[ReceiverUDP] Error: Socket is closed");
+            throw new IOException("Socket is closed");
         }
     }
 
-    public void processInPacket(DatagramPacket inPacket) throws IOException{
-        String received = new String(inPacket.getData(), 1, inPacket.getLength()-1);
-        System.out.println("Received: " + received);
-
-        if (received.equals("end")) {
-            running = false;
-            return;
+    public DatagramPacket receive(InetAddress pIgnoredAddress) throws IOException {
+        if(isListening()){
+            DatagramPacket inPacket  = receive();
+            if(!inPacket.getAddress().equals(pIgnoredAddress)){
+                return inPacket;
+            }else{
+                return null;
+            }
+        }else{
+            System.out.println("[ReceiverUDP] Error: Socket is closed");
+            throw new IOException("Socket is closed");
         }
-
-        sendOutPacket(inPacket.getAddress(), inPacket.getPort());
     }
 
-    // send response to the client
-    public void sendOutPacket(InetAddress senderAddress, int senderPort) throws IOException{
-        DatagramPacket outPacket = new DatagramPacket(buf, buf.length, senderAddress, senderPort);
-
-        socket.send(outPacket);
+    /**Returns a DatagramPack for the port if it has been received within TIMEOUT. It automatically reset
+     * the TIMEOUT
+     *
+     * @param timout is the time out in ms
+     * @return the DatagramPacket filled by received data
+     * @throws IOException if socket.receive() fails
+     * @throws SocketTimeoutException if time out expires, It
+     */
+    public DatagramPacket receiveTimeOut(int timout) throws IOException {
+        socket.setSoTimeout(timout);
+        try{
+            DatagramPacket packet = this.receive();
+            resetTimeOut();
+            return packet;
+        }catch(IOException e){
+            resetTimeOut();
+            throw e;
+        }
     }
 
+    public DatagramPacket receiveTimeOut(int timout, InetAddress pIgnoredAddress) throws IOException{
+        socket.setSoTimeout(timout);
+        try{
+            DatagramPacket packet = this.receive(pIgnoredAddress);
+            resetTimeOut();
+            return packet;
+        }catch(IOException e){
+            resetTimeOut();
+            throw e;
+        }
+    }
+
+    public void resetTimeOut(){
+        try {
+        socket.setSoTimeout(0);
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+    }
+
+    public DatagramSocket getSocket(){
+        return this.socket;
+    }
 }
