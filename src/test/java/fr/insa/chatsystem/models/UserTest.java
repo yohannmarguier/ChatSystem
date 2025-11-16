@@ -20,13 +20,13 @@ class UserTest {
             User user = new User(1, "Alice", User.Type.peer, InetAddress.getByName("127.0.0.1"), 8080);
 
             // Verify the initial pseudo
-            assertEquals("Alice", user.getUserPseudo());
+            assertEquals("Alice", user.getPseudo());
 
             // Change the pseudo
-            user.setUserPseudo("Bob");
+            user.setPseudo("Bob");
 
             // Verify that the pseudo has been correctly updated
-            assertEquals("Bob", user.getUserPseudo());
+            assertEquals("Bob", user.getPseudo());
         } catch (UnknownHostException e) {
             fail("Unexpected UnknownHostException: " + e.getMessage());
         }
@@ -37,7 +37,7 @@ class UserTest {
         try {
             // Create a User and verify that getUserID returns the constructor value
             User user = new User(42, "Charlie", User.Type.host, InetAddress.getByName("localhost"), 9000);
-            assertEquals(42, user.getUserID());
+            assertEquals(42, user.getID());
         } catch (UnknownHostException e) {
             fail("Unexpected UnknownHostException: " + e.getMessage());
         }
@@ -50,7 +50,7 @@ class UserTest {
             User user = new User(2, "Diana", User.Type.peer, InetAddress.getByName("localhost"), 7000);
 
             // Verify that getUserPseudo() returns the correct value
-            assertEquals("Diana", user.getUserPseudo());
+            assertEquals("Diana", user.getPseudo());
         } catch (UnknownHostException e) {
             fail("Unexpected UnknownHostException: " + e.getMessage());
         }

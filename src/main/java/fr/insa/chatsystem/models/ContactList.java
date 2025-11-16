@@ -35,6 +35,14 @@ public class ContactList implements JSONSerializable{
         return this.connectedUsersList.size();
     }
 
+    public boolean isEmpty(){
+        return this.connectedUsersList.isEmpty();
+    }
+
+    public boolean containsPseudo(Object key){
+        return this.connectedUsersList.containsKey(key);
+    }
+
     public boolean addUser(int id, String pseudo, InetAddress address,int port){
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
@@ -43,28 +51,29 @@ public class ContactList implements JSONSerializable{
         return true;
     }
 
-    void removeUser(String pseudo){
-        this.connectedUsersList.remove(pseudo);
+    public boolean changePseudo(int id, String new_pseudo){
+        User user = this.getUserFromID(id);
+        if(user == null){
+            return false;
+        }
+        String formerPseudo = user.getPseudo();
+        if(formerPseudo.equals(new_pseudo)){
+            return true;
+        }
+        this.removeUser(formerPseudo);
+        user.setPseudo(new_pseudo);
+        this.connectedUsersList.put(new_pseudo, user);
+        return true;
     }
 
-    @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder();
-        int count = 1;
-        for(String key : this.connectedUsersList.keySet()) {
-            sb.append(key + ": " + this.connectedUsersList.get(key).toString());
-            if(count < this.connectedUsersList.keySet().size()){
-                sb.append("\n");
-            }
-            count++;
-        }
-        return sb.toString();
+    public void removeUser(String pseudo){
+        this.connectedUsersList.remove(pseudo);
     }
 
     public User getUserFromID(final int nId){
         for(String pseudo : this.connectedUsersList.keySet()) {
             User user = this.connectedUsersList.get(pseudo);
-            if (user.getUserID() == nId)
+            if (user.getID() == nId)
                 return user;
         }
         return null;
@@ -84,28 +93,34 @@ public class ContactList implements JSONSerializable{
     }
 
     @Override
-    public String toJSONString() {
-        return toJSON().toString();
-    }
-
-    @Override
     public void copyFromJSON(JSONObject json) throws JSONException {
         this.connectedUsersList = new HashMap<>();
-        for(String key: json.keySet()){
+        for(String key : json.keySet()){
             this.connectedUsersList.put(key, User.createFromJSON(json.getJSONObject(key)));
         }
     }
 
+//    public static ContactList fromJSON(JSONObject json) throws JSONException {
+//        ContactList contactList = getInstance();
+//        contactList.connectedUsersList = new HashMap<>();
+//        for(String key : json.keySet()){
+//            contactList.connectedUsersList.put(key, User.createFromJSON(json));
+//        }
+//        return ContactList.getInstance();
+//    }
 
-    public boolean copyFromString(String s) {
-        try{
-            this.connectedUsersList = parseContactListString(s);
-            return true;
-        }catch(IllegalArgumentException e){
-            System.out.println(e.getMessage());
-            return false;
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        int count = 1;
+        for(String key : this.connectedUsersList.keySet()) {
+            sb.append(key + ": " + this.connectedUsersList.get(key).toString());
+            if(count < this.connectedUsersList.keySet().size()){
+                sb.append("\n");
+            }
+            count++;
         }
-
+        return sb.toString();
     }
 
     private static HashMap<String, User> parseContactListString(String contactListStr) throws IllegalArgumentException {
