@@ -38,11 +38,11 @@ java -cp "target/classes:target/dependency/*" fr.insa.chatsystem.App <nId_user>
 
 Replace `<nId_user>` with an integer (e.g. 1, 2, etc.).
 
-## Commands in the program:
+## Commands in the program
 
-Quit the network : quit
-Change pseudo : np new_pseudo
-Print ContactList : ls
+- Quit the network `quit`
+- Change pseudo `np <new_pseudo>`
+- Print ContactList `ls`
 
 ## Testing
 
