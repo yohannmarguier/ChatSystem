@@ -1,6 +1,7 @@
 package fr.insa.chatsystem.net.discovery.core;
 
 import fr.insa.chatsystem.net.discovery.events.NetworkEventManager;
+import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.transport.udp.controllers.InterfaceUDP;
@@ -10,13 +11,13 @@ import java.util.logging.Logger;
 public final class DiscoveryContext {
 
     private DiscoveryState discoveryState;
-    private final InterfaceUDP transportService;
+    private final InterfaceUDP<NetworkMsgType> transportService;
     private final NetworkEventManager eventManager;
     private final ContactList contactList;
     private final User hostUser;
     private final Logger logger;
 
-    public DiscoveryContext(DiscoveryState discoveryState, InterfaceUDP transportService, NetworkEventManager eventManager, ContactList contactList, User hostUser, Logger logger) {
+    public DiscoveryContext(DiscoveryState discoveryState, InterfaceUDP<NetworkMsgType> transportService, NetworkEventManager eventManager, ContactList contactList, User hostUser, Logger logger) {
         this.discoveryState = discoveryState;
         this.transportService = transportService;
         this.eventManager = eventManager;
@@ -25,7 +26,7 @@ public final class DiscoveryContext {
         this.logger = logger;
     }
 
-    public InterfaceUDP getTransportService(){
+    public InterfaceUDP<NetworkMsgType> getTransportService(){
         return transportService;
     }
 
