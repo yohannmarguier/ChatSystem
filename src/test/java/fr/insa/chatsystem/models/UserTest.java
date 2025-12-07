@@ -1,5 +1,6 @@
 package fr.insa.chatsystem.models;
 
+import fr.insa.chatsystem.net.discovery.models.User;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;

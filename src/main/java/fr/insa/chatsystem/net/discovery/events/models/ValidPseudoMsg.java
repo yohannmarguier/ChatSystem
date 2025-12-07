@@ -1,0 +1,90 @@
+package fr.insa.chatsystem.net.discovery.events.models;
+
+import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
+import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
+import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+
+/**
+ * Represents the NetworkMsg for the validation of a pseudo change request.
+ */
+public final class ValidPseudoMsg extends NetworkMsg {
+
+    /** pseudo is the pseudo which is accepted*/
+    protected final String pseudo;
+
+    /**
+     * Instantiates the ValidPseudoMsg. It used for according a valid pseudo change to a user which has initiated
+     * a pseudo request change.
+     *
+     * @param owner is the id of the user who has originally created the message.
+     * @param pseudo is the pseudo which is accepted.
+     * @param targetAddress is the InetAddress of the target.
+     * @param targetPort is the port on which the message will be sent.
+     * @param ownerAddress is the InetAddress to join the owner of the message.
+     * @param ownerPort is the port to join the owner of the message.
+     */
+    public ValidPseudoMsg(int owner, String pseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
+       super(owner, NetworkMsgType.VALID_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
+       this.pseudo = pseudo;
+       fillJson();
+    }
+
+    /**
+     * Returns the accepted pseudo.
+     *
+     * @return the accepted pseudo.
+     */
+    public String getPseudo(){
+        return pseudo;
+    }
+
+    @Override
+    protected void fillJson() {
+        json.put("pseudo", pseudo);
+    }
+
+    @Override
+    public void handle(DiscoveryContext cxt) {
+        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_RESPONSE){
+            ContactList contactList = ContactList.getInstance();
+            System.out.println("[---PEERS--] Pseudo change accepted by "+getAddress());
+            contactList.changePseudo(cxt.getHostUser().getID(), getPseudo());
+            cxt.getEventManager().notifyValidPseudo();
+        }
+    }
+
+    /*--------------------------------------JSON-Factory-----------------------------------------*/
+
+    static {
+        NetworkMsgRegistry.register(NetworkMsgType.VALID_PSEUDO, ValidPseudoMsg::fromJSON);
+    }
+
+    public static ValidPseudoMsg fromJSON(JSONObject json){
+        try {
+            if(!json.getString("type").equals(NetworkMsgType.VALID_PSEUDO.getLabel())){
+                // the json do not correspond to a ConnectionMsg
+                throw new IllegalArgumentException("Invalid JSON : the json type do not match with ValidPseudoMsg");
+            }
+            int owner = json.getInt("owner");
+            String pseudo = json.getString("pseudo");
+            String targetAddress = json.getString("targetAddress");
+            int targetPort = json.getInt("targetPort");
+            String ownerAddress = json.getString("ownerAddress");
+            int ownerPort = json.getInt("ownerPort");
+            try{
+                return new ValidPseudoMsg(owner, pseudo, InetAddress.getByName(targetAddress), targetPort, InetAddress.getByName(ownerAddress), ownerPort);
+            }catch (UnknownHostException e){
+                throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
+            }
+        }catch (JSONException e){
+            throw new IllegalArgumentException("Invalid JSON attributes: "+e.getMessage());
+        }
+    }
+}

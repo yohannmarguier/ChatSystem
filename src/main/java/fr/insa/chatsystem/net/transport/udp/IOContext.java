@@ -1,0 +1,27 @@
+package fr.insa.chatsystem.net.transport.udp;
+
+import java.net.DatagramSocket;
+import java.net.SocketException;
+
+public class IOContext {
+
+    private DatagramSocket socket;
+    private UDPEventManager manager;
+    // LOGGER.
+
+    public IOContext(int port){
+        try {
+            this.socket = new DatagramSocket(port);
+        } catch (SocketException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public DatagramSocket getSocket(){
+        return socket;
+    }
+
+    public UDPEventManager getManager() {
+        return manager;
+    }
+}

@@ -1,0 +1,262 @@
+package fr.insa.chatsystem.net.discovery.models;
+
+import fr.insa.chatsystem.net.JSONSerializable;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.HashMap;
+
+
+/**
+ * This singleton stores All the Users in Network and offer an interface to modify the user Connected to the Network.
+ * It also guarantees the uniqueness of a pseudonym.
+ */
+public class ContactList implements JSONSerializable {
+
+    /** Provides interface for Observer design pattern. */
+    public interface Listener{
+        void onUserAdded();
+        void onUserRemoved();
+        void onPseudoChange();
+    }
+
+    /** listeners is the notify list. It stores every instance which has subscribed for listening the ContactList. */
+    private ArrayList<Listener> listeners = new ArrayList<Listener>();
+
+    /** instance is the only instance of ContactList as ContactList is a singleton */
+    private static ContactList instance;
+
+    /** connectedUserList stores all the User connected to the network. */
+    private HashMap<String, User> connectedUsersList;
+
+
+    /*------------------------------------------------Constructors-------------------------------------------------- **/
+
+    /** Instantiates the only instance of ContactList */
+    private ContactList(){
+        this.connectedUsersList = new HashMap<>();
+    }
+
+    /**
+     * Instantiates the only instance of ContactList by copying an existing List of connected users.
+     * @param connectedUsersList
+     */
+    private ContactList(HashMap<String, User> connectedUsersList){
+        this.connectedUsersList = connectedUsersList;
+    }
+
+    /**
+     * Return the only instance of ContactList. It instantiates it if it is has not already been instantiated.
+     *
+     * @return the only instance of Contact List.
+     */
+    public static ContactList getInstance(){
+        if(instance == null){
+            instance = new ContactList();
+        }
+        return ContactList.instance;
+    }
+
+    /*---------------------------------------------ListenersManagement------------------------------------------------*/
+
+    /**
+     * Subscribes an Object implementing ContactList.Listener to the notify list.
+     *
+     * @param newListener is the new subscriber.
+     */
+    public void subscribe(Listener newListener){
+        if(!listeners.contains(newListener)){
+            listeners.add(newListener);
+        }
+    }
+
+    /**
+     * Unsubscribes an Object implementing ContactList.Listener from the notify list.
+     *
+     * @param listener is the subscriber to remove form the notify list.
+     * @return true if listener had been in the list and was removed else false.
+     */
+    public boolean unsubscribe(Listener listener){
+        return listeners.remove(listener);
+    }
+
+    /**
+     * Calls the onUserAdded() method for every subscriber.
+     */
+    protected void notifyUserAdded(){
+        for(Listener l : listeners){
+            l.onUserAdded();
+        }
+    }
+
+    /**
+     * Calls the onUserRemoved() method for every subscriber.
+     */
+    protected void notifyUserRemoved(){
+        for(Listener l : listeners){
+            l.onUserAdded();
+        }
+    }
+
+    /**
+     * Calls the onPseudoChange() method for every subscriber.
+     */
+    private void notifyPseudoChange(){
+        for(Listener l : listeners){
+            l.onUserAdded();
+        }
+    }
+
+    /*----------------------------------------------------Methods-----------------------------------------------------*/
+
+    /**
+     * Returns the size of the ContactList i.e. the number of users connected to the network.
+     *
+     * @return the size of the ContactList.
+     */
+    public int size(){
+        return this.connectedUsersList.size();
+    }
+
+    /**
+     * Returns if there is no users connected to the network.
+     *
+     * @return true is the ContactList is empty else false.
+     */
+    public boolean isEmpty(){
+        return this.connectedUsersList.isEmpty();
+    }
+
+    /**
+     * Return if
+     * @param pseudo which is tested for being already used in the network.
+     * @return true if pseudo is already used else false.
+     */
+    public boolean containsPseudo(Object pseudo){
+        return this.connectedUsersList.containsKey(pseudo);
+    }
+
+    /**
+     * Tries to addUsers depending on if the user pseudo is already used by another user in the ContactList.
+     * It returns if it achieves to add the user.
+     *
+     * @param id is the id of the user it is trying to add.
+     * @param pseudo is the pseudo of the user it is trying to add.
+     * @param address is the address of the user it is trying to add.
+     * @param port is the port of the user it is trying to add.
+     * @return true if the user was successfully added else false.
+     */
+    public boolean addUser(int id, String pseudo, InetAddress address,int port){
+        if(this.connectedUsersList.containsKey(pseudo)) {
+            return false;
+        }
+        this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.peer, address, port));
+        notifyUserAdded();
+        return true;
+    }
+
+    /**
+     * Changes the pseudo of the User with the ID=id by new_pseudo if it has not already used.
+     * It notifies the listeners only if the pseudo has changed, not when the new pseudo
+     * is also the old pseudo.
+     *
+     * @param id is the unique integer that represent a User.
+     * @param new_pseudo is the requested pseudo from the user.
+     * @return true if the pseudo could be changes or new_pseudo is also the old pseudo else false.
+     */
+    public boolean changePseudo(int id, String new_pseudo){
+        User user = this.getUserFromID(id);
+        // The user does not exist
+        if(user == null){
+            return false;
+        }
+        String formerPseudo = user.getPseudo();
+        // The user request the same pseudo he already has.
+        if(formerPseudo.equals(new_pseudo)){
+            return true;
+        }
+
+        // Pseudo change
+        this.removeUser(formerPseudo);
+        user.setPseudo(new_pseudo);
+        this.connectedUsersList.put(new_pseudo, user);
+        notifyPseudoChange();
+        return true;
+    }
+
+    /**
+     * Remove the user with the pseudo passed in arguments from the ContactList. It returns if the concerned user
+     * was registered in the list or not.
+     *
+     * @param pseudo is the pseudo of the user to be removed.
+     * @return true if the pseudo was stored in the list else false.
+     */
+    public boolean removeUser(String pseudo){
+        Object value = this.connectedUsersList.remove(pseudo);
+        if(value == null){
+            // the pseudo was not stored in the list.
+            return false;
+        }
+        notifyUserRemoved();
+        return true;
+    }
+
+    /**
+     * Returns the user registered in the contact list with the corresponding ID.
+     *
+     * @param nId is the id
+     * @return the User with the matched id else null
+     */
+    public User getUserFromID(final int nId){
+        for(String pseudo : this.connectedUsersList.keySet()) {
+            User user = this.connectedUsersList.get(pseudo);
+            if (user.getID() == nId)
+                return user;
+        }
+        return null;
+    }
+
+    /**
+     * Print the ContactList.
+     */
+    public void print(){
+        System.out.println(this);
+    }
+
+    /*----------------------------------------------JSONSerializable--------------------------------------------------*/
+
+    @Override
+    public JSONObject toJSON() {
+        JSONObject json = new JSONObject();
+        for(String key : this.connectedUsersList.keySet()){
+            json.put(key, this.connectedUsersList.get(key).toJSON());
+        }
+        return json;
+    }
+
+    public void copyFromJSON(JSONObject json) throws JSONException {
+        this.connectedUsersList = new HashMap<>();
+        for(String key : json.keySet()){
+            this.connectedUsersList.put(key, User.createFromJSON(json.getJSONObject(key)));
+        }
+    }
+
+    /*------------------------------------------------Overrides-------------------------------------------------------*/
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        int count = 1;
+        for(String key : this.connectedUsersList.keySet()) {
+            sb.append(key + ": " + this.connectedUsersList.get(key).toString());
+            if(count < this.connectedUsersList.keySet().size()){
+                sb.append("\n");
+            }
+            count++;
+        }
+        return sb.toString();
+    }
+}

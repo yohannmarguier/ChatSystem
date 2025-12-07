@@ -8,10 +8,9 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Scanner;
 
-import fr.insa.chatsystem.controllers.PeerNetworkManager;
-import fr.insa.chatsystem.models.ContactList;
-import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
-import jdk.jshell.spi.ExecutionControlProvider;
+import fr.insa.chatsystem.net.discovery.controllers.PeerNetworkManager;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.models.PseudoAlreadyExistsException;
 
 public class App
 {
