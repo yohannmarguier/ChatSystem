@@ -16,15 +16,16 @@ public class User implements JSONSerializable {
 
     private int nID; // ensure user uniqueness over time, regardless of program executions
     public String userPseudo; // the public pseudonym of the user in the network
-    private Type type;
 
-    private InetAddress address; // the InetAddress of the user
-    private int port; // the port through which one can communicate with the user
+    public final Type type;
+
+    protected InetAddress address; // the InetAddress of the user
+    protected int port; // the port through which one can communicate with the user
 
     /*-------------------------------------Constructors------------------------------------------------*/
 
-    private User(){
-
+    private User(Type type){
+        this.type = type;
     };
 
     /**
@@ -52,7 +53,7 @@ public class User implements JSONSerializable {
 
 
     public static User createFromJSON(JSONObject json) throws JSONException {
-        User user = new User();
+        User user = new User(Type.peer);
         user.copyFromJSON(json);
         return user;
     }
@@ -80,6 +81,33 @@ public class User implements JSONSerializable {
      */
     public String getPseudo(){
         return userPseudo;
+    }
+
+    /**
+     * Return if the user is the host or a peer.
+     *
+     * @return the type of the user.
+     */
+    public Type getType() {
+        return type;
+    }
+
+    /**
+     * Returns the port to join the user.
+     *
+     * @return the user port.
+     */
+    public int getPort() {
+        return port;
+    }
+
+    /**
+     * Returns the address to join the user.
+     *
+     * @return the InetAddress of the user.
+     */
+    public InetAddress getAddress(){
+        return address;
     }
 
     /**
@@ -111,15 +139,14 @@ public class User implements JSONSerializable {
         return toJSON().toString();
     }
 
-    @Override
     public void copyFromJSON(JSONObject json) throws JSONException {
         this.nID = json.getInt("id");
         this.userPseudo = json.getString("pseudo");
-        this.port = json.getInt("port");
+        this.port = json.getInt("ownerPort");
         try{
-            this.address = InetAddress.getByName(json.getString("address"));
+            this.address = InetAddress.getByName(json.getString("ownerAddress"));
         }catch(UnknownHostException e){
-            throw new JSONException("Unknown host");
+            throw new JSONException("Unknown host: " + e.getMessage());
         }
     }
 }
