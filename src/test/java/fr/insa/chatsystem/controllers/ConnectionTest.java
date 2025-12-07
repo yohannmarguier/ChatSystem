@@ -1,6 +1,6 @@
 //package fr.insa.chatsystem.controllers;
 //
-//import fr.insa.chatsystem.models.ContactList;
+//import fr.insa.chatsystem.net.discovery.models.ContactList;
 //import org.junit.jupiter.api.AfterEach;
 //import org.junit.jupiter.api.BeforeEach;
 //import org.junit.jupiter.api.Test;

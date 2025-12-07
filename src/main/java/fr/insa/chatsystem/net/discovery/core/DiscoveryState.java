@@ -1,0 +1,13 @@
+package fr.insa.chatsystem.net.discovery.core;
+
+public enum DiscoveryState {
+
+    CONNECTED,
+    DISCONNECTED,
+    WAITING_CONNECTION_RESPONSE,
+    PROCESSING_CONNECTION_RESPONSE,
+    WAITING_PSEUDO_REQUEST_RESPONSE,
+    PROCESSING_PSEUDO_REQUEST_RESPONSE;
+    ;
+
+}
