@@ -19,6 +19,11 @@ public class NetworkDiscoverer{
 
     private final DiscoveryContext cxt;
 
+    /**
+     * Instantiates the NetworkDiscover of the APP.
+     *
+     * @param hostUser is the client user which stores the information relative to the client.
+     */
     public NetworkDiscoverer(User hostUser){
         this.cxt = DiscoveryConfig.createDiscoveryContext(new InterfaceUDP<NetworkMsgType>(555) {
             @Override
@@ -29,67 +34,138 @@ public class NetworkDiscoverer{
 
             @Override
             public void onMsgSent(String msg) {
-                // nothing
+                // do nothing
             }
         }, hostUser, new Logger());
 
+
         DiscoveryView.initialize(cxt);
         NetworkHandler.initialize(cxt);
-
     }
 
+    /**
+     * If the client has not been connected yet then if initialise a connection with the pseudo.
+     *
+     * @param pseudo is the requested pseudo by the client.
+     * @return true if the user is connected else false.
+     */
     public boolean connectAs(String pseudo){
-        ConnectionInitMsg msg = new ConnectionInitMsg(cxt.getHostUser().getID(), pseudo, null, 0);
-        cxt.getTransportService().broadcast(msg);
-        cxt.setDiscoveryState(DiscoveryState.WAITING_CONNECTION_RESPONSE);
+        if(cxt.getDiscoveryState() == DiscoveryState.DISCONNECTED){
+            // connection init message creation
+            ConnectionInitMsg msg = new ConnectionInitMsg(
+                    cxt.getHostUser().getID(),
+                    pseudo,
+                    null,
+                    0,
+                    cxt.getHostUser().getAddress(),
+                    cxt.getHostUser().getPort()
+            );
 
-        /*
-         *  WAITING THE RESPONSE
-         */
-        long timeoutMS = 500;
-        long start = System.currentTimeMillis();
-        while(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE|| System.currentTimeMillis()-start <= timeoutMS){
-            // nop
-        }
+            // broadcasts the message.
+            cxt.getTransportService().broadcast(msg);
+            cxt.setDiscoveryState(DiscoveryState.WAITING_CONNECTION_RESPONSE);
 
-        /* THE TIMEOUT  */
-        if(System.currentTimeMillis() - start > timeoutMS){
-            System.out.println("TIMEOUT-connection");
-            cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
+            /*
+             *  WAITING THE RESPONSE
+             */
+            long timeoutMS = 500;
+            long start = System.currentTimeMillis();
+            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE|| System.currentTimeMillis()-start <= timeoutMS){
+                /*
+                 * blocks while the state does not change <=> while a response is not handled /
+                 * it expires at the time end of the timeout
+                 */
+            }
+
+            /* THE TIMEOUT  */
+            if(System.currentTimeMillis() - start > timeoutMS){
+                System.out.println("TIMEOUT-connection");
+                cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
+                return false;
+            }
+            return true;
+        }else{
             return false;
         }
-        return true;
-
     }
 
+    /**
+     * if the client is connected then it initiates a disconnection from the network.
+     */
     public void disconnected(){
         if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
-            DisconnectionMsg msg = new DisconnectionMsg(cxt.getHostUser().getID(), null, 0);
-            broadcast(msg);
+            // message creation.
+            DisconnectionMsg msg = new DisconnectionMsg(
+                    cxt.getHostUser().getID(),
+                    null,
+                    0,
+                    cxt.getHostUser().getAddress(),
+                    cxt.getHostUser().getPort()
+            );
+
+            // broadcast the disconnection message.
+            cxt.getTransportService().broadcast(msg);
             cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
         }
     }
 
+    /**
+     * if the client is connected to the network then it initiates a pseudo change request to the network.
+     * it returns the response of the network.
+     *
+     * @param pseudo is the pseudo requested by the client.
+     * @return true if the pseudo has been successfully changed else false.
+     */
     public boolean changePseudo(String pseudo){
-        PseudoRequestMsg msg = new PseudoRequestMsg(cxt.getHostUser().getID(), pseudo);
-        broadcast(msg);
-        cxt.setDiscoveryState(DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE);
+        if (cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
+            // pseudo change request message change.
+            PseudoRequestMsg msg = new PseudoRequestMsg(
+                    cxt.getHostUser().getID(),
+                    pseudo,
+                    null,
+                    0,
+                    cxt.getHostUser().getAddress(),
+                    cxt.getHostUser().getPort()
+            );
 
-        /**
-         *  WAITING THE RESPONSE
-         */
-        long timeoutMS = 500;
-        long start = System.currentTimeMillis();
-        while(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE || System.currentTimeMillis()-start <= timeoutMS){
-            // nop
-        }
+            // broadcasts the message.
+            cxt.getTransportService().broadcast(msg);
+            cxt.setDiscoveryState(DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE);
 
-        cxt.setDiscoveryState(DiscoveryState.CONNECTED);
-        /* THE TIMEOUT  */
-        if(System.currentTimeMillis() - start > timeoutMS){
-            System.out.println("TIMEOUT-pseudo");
+            /*
+             *  WAITING THE RESPONSE
+             */
+            long timeoutMS = 500;
+            long start = System.currentTimeMillis();
+            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE || System.currentTimeMillis()-start <= timeoutMS){
+                /*
+                 * blocks while the state does not change <=> while a response is not handled /
+                 * it expires at the time end of the timeout
+                 */
+            }
+
+
+            /* THE TIMEOUT  */
+            if(System.currentTimeMillis() - start > timeoutMS){
+                // TIMEOUT has expired.
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+                System.out.println("TIMEOUT-pseudo");
+                return false;
+            }
+            return true;
+        }else{
+            System.out.println("CAN'T change the pseudo, the user has not been connected yet.");
             return false;
         }
-        return true;
+
+    }
+
+    /**
+     * Returns the state of the client in the network.
+     *
+     * @return the state of the client.
+     */
+    public DiscoveryState getState(){
+        return cxt.getDiscoveryState();
     }
 }
