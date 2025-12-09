@@ -1,8 +1,11 @@
 package fr.insa.chatsystem.net.discovery.events.models;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
+import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.models.User;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -49,7 +52,42 @@ public final class PseudoRequestMsg extends NetworkMsg {
 
     @Override
     public void handle(DiscoveryContext cxt) {
+        if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
+            ContactList contactList = ContactList.getInstance();
+            System.out.println("[---HOST---] Pseudo change request from "+ getOwnerAddress());
 
+            User user =  contactList.getUserFromID(getOwner());
+            if(user == null){
+                return;
+            }
+
+            if(!contactList.containsPseudo(requestedPseudo)){
+                /*Accepts requested pseudo*/
+                ValidPseudoMsg msg = new ValidPseudoMsg(
+                        cxt.getHostUser().getID(),
+                        requestedPseudo,
+                        ownerAddress,
+                        ownerPort,
+                        cxt.getHostUser().getAddress(),
+                        cxt.getHostUser().getPort()
+                );
+                contactList.changePseudo(owner, requestedPseudo);
+                cxt.getTransportService().send(msg);
+                System.out.println("[----------] Accepts new Pseudo from %s "+ownerAddress.getHostAddress()+":"+ getOwnerPort());
+            }else{
+                /*Rejects requested pseudo*/
+                InvalidPseudoMsg msg = new InvalidPseudoMsg(
+                        cxt.getHostUser().getID(),
+                        requestedPseudo, ownerAddress,
+                        ownerPort,
+                        cxt.getHostUser().getAddress(),
+                        cxt.getHostUser().getPort()
+                );
+                cxt.getTransportService().send(msg);
+                System.out.println("[----------] Rejects new Pseudo from %s "+ownerAddress.getHostAddress()+":"+ getOwnerPort());
+            }
+            // check is the user who is requesting, is in the network
+        }
     }
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/

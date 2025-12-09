@@ -1,77 +1,86 @@
 package fr.insa.chatsystem.net.transport.udp.services;
 
+import fr.insa.chatsystem.net.transport.udp.IOContext;
+
 import java.io.IOException;
 import java.net.*;
 
-
+/**
+ *
+ */
 public class ReceiverUDP {
 
-    private boolean listening = false;
     private byte[] buf;
-    private DatagramSocket socket;
+    private final DatagramSocket socket;
 
-    /*
-     * Constructors
+    /*------------------------------------------------Constructor-----------------------------------------------------*/
+
+    /**
+     * Instantiates a {@code ReceiverUDP} which listen on the {@code port}
+     *
+     * @param port is the port on which the {@code ReceiverUDP} can listen.
+     * @throws IOException if the socket could not be opened, or the socket could not bind to the specified local port.
      */
+    public ReceiverUDP(int port) throws IOException{
+        this.socket = new DatagramSocket(port);
+    }
 
+    /**
+     * Instantiates a {@code ReceiverUDP} which use the {@code socket} for listening.
+     *
+     * @param socket is the {@code DatagramSocket} for listening.
+     */
     public ReceiverUDP(DatagramSocket socket){
+        if(socket == null){
+            throw new IllegalArgumentException("Socket passed in arguments is null");
+        }
         this.socket = socket;
     }
 
-    /*
-     * Getters & Setters
-     */
+    /*----------------------------------------------Getters & Setters-------------------------------------------------*/
 
-    public boolean isListening() {
-        return listening;
-    }
 
     public int getPort(){
         return socket.getPort();
     }
 
-    /*
-     * Methods
+    public DatagramSocket getSocket(){
+        return socket;
+    }
+
+    /*----------------------------------------------------Methods-----------------------------------------------------*/
+
+
+    /**
+     * Blocks until a message is received on the socket when the {@code ReceiverUDP}
+     * is started then returns the {@code DatagramPacket} received.
+     *
+     * @return the packet received by the socket.
+     * @throws IOException if the server is not started.
      */
-
-    // Démarer l'écoute
-    public void start() throws IOException{
-        if(socket == null){
-            throw new IOException("Socket is null");
-        }
-        this.listening = true;
-    }
-
-    public void stop(){
-        if (socket != null && !socket.isClosed()) {
-            socket.close();
-        }
-        this.listening = false;
-    }
-
     public DatagramPacket receive() throws IOException {
-        if(isListening()){
-            buf = new byte[1024000];
-            DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
-            socket.receive(inPacket);
-            return inPacket;
-        }else{
-            throw new IOException("Socket is closed");
-        }
+        buf = new byte[1024000];
+        DatagramPacket inPacket  = new DatagramPacket(buf, buf.length);
+        socket.receive(inPacket);
+        return inPacket;
     }
 
+    /**
+     * Blocks until a message is received on the socket if the {@code ReceiverUDP}
+     * is started.
+     *
+     * @param pIgnoredAddress is an {@code InetAddress} to ignore.
+     * @return the {@code DatagramPacket} received by the socket. It is {@code null}
+     *      if the DatagramPacket received was sent by {@code pIgnoredAddress}.
+     * @throws IOException if the {@code ReceiverUDP} is not started.
+     */
     public DatagramPacket receive(InetAddress pIgnoredAddress) throws IOException {
-        if(isListening()){
             DatagramPacket inPacket  = receive();
             if(!inPacket.getAddress().equals(pIgnoredAddress)){
                 return inPacket;
             }else{
                 return null;
             }
-        }else{
-            System.out.println("[ReceiverUDP] Error: Socket is closed");
-            throw new IOException("Socket is closed");
-        }
     }
 
     /**Returns a DatagramPack for the port if it has been received within TIMEOUT. It automatically reset
@@ -94,6 +103,7 @@ public class ReceiverUDP {
         }
     }
 
+
     public DatagramPacket receiveTimeOut(int timout, InetAddress pIgnoredAddress) throws IOException{
         socket.setSoTimeout(timout);
         try{
@@ -112,9 +122,5 @@ public class ReceiverUDP {
         }catch (Exception e){
             e.printStackTrace();
         }
-    }
-
-    public DatagramSocket getSocket(){
-        return this.socket;
     }
 }

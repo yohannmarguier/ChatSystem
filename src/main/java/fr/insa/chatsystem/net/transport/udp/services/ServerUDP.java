@@ -5,20 +5,23 @@ import fr.insa.chatsystem.net.transport.udp.IOContext;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 
-public class ServerUDP implements Runnable{
+public final class ServerUDP implements Runnable{
 
     private boolean bListening;
-    private ReceiverUDP receiver;
+    private final ReceiverUDP receiver;
+    private final IOContext ioContext;
 
 
     private ArrayList<String> ignoredAddresses;
 
     public ServerUDP(IOContext ioCxt){
         this.receiver = new ReceiverUDP(ioCxt);
+        this.ioContext = ioCxt;
     }
 
     public void listen() {
@@ -29,21 +32,14 @@ public class ServerUDP implements Runnable{
         while(bListening) {
             try {
                 //ContactList.getInstance().print();
-                DatagramPacket packet = this.receiver.receive();
-                String data = new String(packet.getData(), 0, packet.getLength());
-                JSONObject json = new JSONObject(data);
-                DatagramMsg msg = DatagramMsg.fromJSON(json);
-                if(!ignoredAddresses.contains(packet.getAddress().getHostAddress())){
-                    this.process(msg);
+                DatagramPacket packet = receiver.receive();
+                if(!ignoredAddresses.contains(packet.getAddress().getHostAddress())) {
+                    continue;
                 }
-            } catch (SocketTimeoutException e) {
-                this.receiver.resetTimeOut();
-            }catch (JSONException e){
-                System.out.println("[CONNECTION]: Packet received with invalid data");
-            } catch (Exception e) {
-                System.out.println("[CONNECTION]: Packet received is a response not a request ");
-                System.out.println(e.getMessage());
-                System.exit(-2);
+                ioContext.getManager().notifyMsgReceived(packet);
+            } catch (IOException e) {
+                System.out.println("[SERVER-UDP] stopped listening : "+e.getMessage());
+                return;
             }
         }
     }
@@ -54,14 +50,6 @@ public class ServerUDP implements Runnable{
 
     public boolean isListening() {
         return bListening;
-    }
-
-    public void process(DatagramMsg msg) {
-        this.handler.process(msg);
-    }
-
-    public void reject(DatagramMsg msg) {
-
     }
 
     public void run() {

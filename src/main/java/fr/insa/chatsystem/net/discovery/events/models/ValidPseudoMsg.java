@@ -52,11 +52,11 @@ public final class ValidPseudoMsg extends NetworkMsg {
 
     @Override
     public void handle(DiscoveryContext cxt) {
-        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_RESPONSE){
+        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE){
             ContactList contactList = ContactList.getInstance();
-            System.out.println("[---PEERS--] Pseudo change accepted by "+getAddress());
+            System.out.println("[---PEERS--] Pseudo change accepted by "+getOwnerAddress());
             contactList.changePseudo(cxt.getHostUser().getID(), getPseudo());
-            cxt.getEventManager().notifyValidPseudo();
+            cxt.getEventManager().notify(this);
         }
     }
 

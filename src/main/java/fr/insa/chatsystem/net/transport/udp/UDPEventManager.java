@@ -1,11 +1,23 @@
 package fr.insa.chatsystem.net.transport.udp;
 
+import java.net.DatagramPacket;
 import java.util.ArrayList;
 
 /**
  * Manages the listeners of the UDP Service and their notifications
  */
 public class UDPEventManager {
+
+    /*-------------------------------------------------SINGLETON------------------------------------------------------*/
+
+    /** this is the singleton of the class */
+    private final static UDPEventManager INSTANCE = new UDPEventManager();
+
+    public static UDPEventManager getInstance(){
+        return INSTANCE;
+    }
+
+    /*-------------------------------------------------EVENTS-METHODS-------------------------------------------------*/
 
     /** listeners stores all the subscribe UDPListeners. */
     ArrayList<UDPListerner> listeners;
@@ -42,18 +54,18 @@ public class UDPEventManager {
     /**
      * Notifies of a message received every subscribers.
      */
-    public void notifyMsgReceived(){
+    public void notifyMsgReceived(DatagramPacket msg){
         for(UDPListerner l: listeners){
-            l.onMsgReceived();
+            l.onMsgReceived(msg);
         }
     }
 
     /**
      * Notifies of a message sent every subscribers.
      */
-    public void notifyMsgSent(){
+    public void notifyMsgSent(DatagramPacket msg){
         for(UDPListerner l: listeners){
-            l.onMsgSent();
+            l.onMsgSent(msg);
         }
     }
 }

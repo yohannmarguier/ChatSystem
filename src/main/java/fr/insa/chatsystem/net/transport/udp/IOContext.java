@@ -15,6 +15,7 @@ public class IOContext {
         } catch (SocketException e) {
             throw new RuntimeException(e);
         }
+        this.manager = new UDPEventManager();
     }
 
     public DatagramSocket getSocket(){
