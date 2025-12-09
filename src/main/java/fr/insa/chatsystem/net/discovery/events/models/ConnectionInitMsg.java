@@ -59,7 +59,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
     public void handle(DiscoveryContext cxt) {
         if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
             ContactList contactList = cxt.getContactList();
-            System.out.println("[---HOST---] Connection initailisze");
+            System.out.println("[---HOST---] Connection initialize");
             int id = getOwner();
             String pseudo = getRequestedPseudo();
 
@@ -71,15 +71,30 @@ public final class ConnectionInitMsg extends NetworkMsg {
             }
             if(isPseudoAvailable){
                 /* Accepts Connection */
-                AcceptanceMsg msg = new AcceptanceMsg(cxt.getHostUser().getID(), this.getOwnerAddress(), this.getOwnerPort());
+                AcceptanceMsg msg = new AcceptanceMsg(
+                        cxt.getHostUser().getID(),
+                        this.getOwnerAddress(),
+                        this.getOwnerPort(),
+                        cxt.getHostUser().getAddress(),
+                        cxt.getHostUser().getPort()
+                );
                 cxt.getTransportService().send(msg);
-                System.out.println("[----------] Accepts connected");
+                System.out.println("[----------] Accepts connection");
             }else{
                 /* Reject Connection */
-                RejectionMsg msg = new RejectionMsg(cxt.getHostUser().getID(), getRequestedPseudo(), "Pseudo Already Used", getOwnerAddress(), getOwnerPort());
+                RejectionMsg msg = new RejectionMsg(
+                        cxt.getHostUser().getID(),
+                        getRequestedPseudo(),
+                        "Pseudo Already Used",
+                        getOwnerAddress(),
+                        getOwnerPort(),
+                        cxt.getHostUser().getAddress(),
+                        cxt.getHostUser().getPort()
+                );
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Rejects connection");
             }
+            cxt.getEventManager().notify(this);
         }
     }
 

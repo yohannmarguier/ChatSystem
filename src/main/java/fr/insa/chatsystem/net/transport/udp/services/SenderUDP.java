@@ -1,7 +1,5 @@
 package fr.insa.chatsystem.net.transport.udp.services;
 
-import fr.insa.chatsystem.net.transport.udp.IOContext;
-
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -14,7 +12,7 @@ import java.net.SocketException;
 public class SenderUDP{
 
     /** socket is the DatagramSocket of the SenderUDP. */
-    private IOContext ioCxt;
+    private DatagramSocket socket;
     /** isOpened indicates if the senderUDP is open */
     private boolean isOpened = false;
 
@@ -23,19 +21,20 @@ public class SenderUDP{
     /**
      * Instantiates a new SenderUDP by passing a port.
      *
+     * @param port is the port on which the server will send.
      * @throws SocketException if the port is invalid.
      */
     public SenderUDP(int port) throws SocketException{
-        this.ioCxt = new IOContext(port);
+        this.socket = new DatagramSocket(port);
     }
 
     /**
      * Instantiates a new SenderUDP by passing a IOContext.
      *
-     * @param ioCxt is the context of I/O.
+     * @param socket is the DatagramSocket on which the SenderUDP can send message.
      */
-    public SenderUDP(IOContext ioCxt){
-        this.ioCxt = ioCxt;
+    public SenderUDP(DatagramSocket socket){
+        this.socket = socket;
     }
 
     /*--------------------------------Getters&Setters--------------------------------------------*/
@@ -119,6 +118,5 @@ public class SenderUDP{
             System.out.println("[SenderUDP] Error: Socket is closed");
         }
     }
-
 }
 

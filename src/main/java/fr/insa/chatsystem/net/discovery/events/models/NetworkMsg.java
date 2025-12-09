@@ -3,7 +3,6 @@ package fr.insa.chatsystem.net.discovery.events.models;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.transport.message.DatagramMsg;
-import fr.insa.chatsystem.net.transport.message.IMsgType;
 
 import java.net.InetAddress;
 

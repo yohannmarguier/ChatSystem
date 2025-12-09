@@ -51,9 +51,10 @@ public final class InvalidPseudoMsg extends NetworkMsg {
 
     @Override
     public void handle(DiscoveryContext cxt) {
-        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_RESPONSE){
-            System.out.println("[---PEERS--] Pseudo change rejected by "+getAddress());
-            throw new PseudoAlreadyExistsException("A CHANGER");
+        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE){
+            System.out.println("[---PEERS--] Pseudo change rejected by "+getOwnerAddress());
+            cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+            cxt.getEventManager().notify(this);
         }
     }
 

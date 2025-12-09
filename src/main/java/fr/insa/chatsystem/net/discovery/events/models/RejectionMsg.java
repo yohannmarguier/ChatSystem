@@ -63,10 +63,10 @@ public final class RejectionMsg extends NetworkMsg {
 
     @Override
     public void handle(DiscoveryContext cxt) {
-        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_RESPONSE){
-            System.out.println("[---PEERS--] Connection rejected by "+getAddress());
+        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE){
+            System.out.println("[---PEERS--] Connection rejected by "+ getOwnerAddress());
             cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
-            throw new PseudoAlreadyExistsException("A CHANGER");
+            cxt.getEventManager().notify(this);
         }
     }
 
