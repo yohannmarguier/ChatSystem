@@ -4,13 +4,14 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.Scanner;
 
-import fr.insa.chatsystem.net.discovery.controllers.PeerNetworkManager;
+import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.PseudoAlreadyExistsException;
+import fr.insa.chatsystem.net.discovery.models.User;
 
 public class App
 {
@@ -32,24 +33,29 @@ public class App
         String pseudonym = null;
 
         // Initialize Connection
-        PeerNetworkManager manager = new PeerNetworkManager(id, App.PORT);
-        Runtime.getRuntime().addShutdownHook(new Thread(manager::stop));
+        // Users informations
+        System.out.println("---------------------------------------------------------------------------");
+        System.out.print("Enter a pseudonym: ");
+        pseudonym = scanner.nextLine();
+        User hostUser;
+        try {
+            hostUser = new User(id , pseudonym, User.Type.host, InetAddress.getByName("127.0.0.1"), 555);
+        } catch (UnknownHostException e) {
+            throw new RuntimeException(e);
+        }
+        NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser);
+        //Runtime.getRuntime().addShutdownHook(new Thread(manager::stop));
+        bValidPseudo = discoverer.connectAs(pseudonym);
 
         while(!bValidPseudo) {
             // Users informations
             System.out.println("---------------------------------------------------------------------------");
-            System.out.print("Enter a pseudonym: ");
-             pseudonym = scanner.nextLine();
-
-            try {
-                manager.start(pseudonym);
-                bValidPseudo = true;
-            } catch (IOException e) {
-                e.printStackTrace();
-            } catch (PseudoAlreadyExistsException e){
-                System.out.println("Pseudo Already Exists");
-            }
+            System.out.print("Pseudo already Used : Enter a pseudonym: ");
+            pseudonym = scanner.nextLine();
+            bValidPseudo = discoverer.connectAs(pseudonym);
         }
+
+
 
         boolean bRunning = true;
         while(bRunning) {
@@ -60,22 +66,19 @@ public class App
             switch (arguments[0]) {
                 case "quit":
                     bRunning = false;
-                    manager.stop();
+                    discoverer.disconnected();
                     break;
                 case "np":
                     if(arguments.length != 2) {
                         System.err.println("Wrong number of arguments : new-pseudonym <new-pseudonym>");
                     }
-                    try{
-                        bValidPseudo = manager.requestPseudo(arguments[1]);
-                        if(bValidPseudo) {
-                            pseudonym = arguments[1];
-                            System.out.println("New pseudonym accepted");
-                        }else{
-                            System.out.println("New pseudonym not accepted");
-                        }
-                    }catch(IOException e){
-                        e.printStackTrace();
+
+                    bValidPseudo = discoverer.changePseudo(arguments[1]);
+                    if(bValidPseudo) {
+                        pseudonym = arguments[1];
+                        System.out.println("New pseudonym accepted");
+                    }else{
+                        System.out.println("New pseudonym not accepted");
                     }
                     break;
                 case "ls":

@@ -2,6 +2,7 @@ package fr.insa.chatsystem.net.discovery.views;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.events.NetworkListener;
+import fr.insa.chatsystem.net.discovery.events.models.*;
 import fr.insa.chatsystem.net.transport.udp.IOContext;
 
 import java.net.InetAddress;
@@ -15,42 +16,42 @@ public class DiscoveryView implements NetworkListener {
     }
 
     public static void initialize(DiscoveryContext cxt){
-        new DiscoveryView();
+        new DiscoveryView(cxt);
     }
 
 
     @Override
-    public void onConnectionRequest(int id, String requestedPseudo, InetAddress address) {
+    public void onConnectionRequest(ConnectionInitMsg msg) {
 
     }
 
     @Override
-    public void onDisconnection(int id, InetAddress address) {
+    public void onDisconnection(DisconnectionMsg msg) {
 
     }
 
     @Override
-    public void onPseudoChangeRequest(int id, String pseudo, InetAddress address) {
+    public void onPseudoChangeRequest(PseudoRequestMsg msg) {
 
     }
 
     @Override
-    public void onConnectionAcceptance(int id, InetAddress address) {
+    public void onConnectionAcceptance(AcceptanceMsg msg) {
 
     }
 
     @Override
-    public void onConnectionRejection(int id, InetAddress address) {
+    public void onConnectionRejection(RejectionMsg msg) {
 
     }
 
     @Override
-    public void onValidPseudo(int id, InetAddress address, String acceptedPseudo) {
+    public void onValidPseudo(ValidPseudoMsg msg) {
 
     }
 
     @Override
-    public void onInvalidPseudo(int id, InetAddress address, String rejectedPseudo) {
+    public void onInvalidPseudo(InvalidPseudoMsg msg) {
 
     }
 }

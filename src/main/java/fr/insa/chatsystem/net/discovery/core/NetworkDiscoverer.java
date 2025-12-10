@@ -1,6 +1,7 @@
 package fr.insa.chatsystem.net.discovery.core;
 
 import fr.insa.chatsystem.net.discovery.config.DiscoveryConfig;
+import fr.insa.chatsystem.net.discovery.events.NetworkListener;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgFactory;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.discovery.events.models.*;
@@ -9,7 +10,6 @@ import fr.insa.chatsystem.net.discovery.views.DiscoveryView;
 import fr.insa.chatsystem.net.transport.udp.controllers.InterfaceUDP;
 
 import java.net.DatagramPacket;
-import java.util.SimpleTimeZone;
 import java.util.logging.Logger;
 
 /**
@@ -38,7 +38,7 @@ public class NetworkDiscoverer{
             public void onMsgSent(DatagramPacket msg) {
                 // do nothing
             }
-        }, hostUser, new Logger());
+        }, hostUser, null);
 
 
         DiscoveryView.initialize(cxt);
@@ -168,5 +168,13 @@ public class NetworkDiscoverer{
      */
     public DiscoveryState getState(){
         return cxt.getDiscoveryState();
+    }
+
+    public void subscribe(NetworkListener listener){
+        cxt.getEventManager().subscribe(listener);
+    }
+
+    public void unsubscribe(NetworkListener listener){
+        cxt.getEventManager().unsubscribe(listener);
     }
 }
