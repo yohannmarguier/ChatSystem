@@ -1,5 +1,6 @@
 package fr.insa.chatsystem.gui.ui;
 
+import fr.insa.chatsystem.gui.ui.controller.PseudoController;
 import fr.insa.chatsystem.gui.ui.panels.*;
 
 import javax.swing.JFrame;
@@ -21,7 +22,14 @@ public class MainFrame extends JFrame{
         cardLayout = new CardLayout();
         mainPanel.setLayout(cardLayout);
 
-        EnterPseudoPanel pseudoPanel = new EnterPseudoPanel(this);
+        PseudoController controller = new PseudoController() {
+            @Override
+            public boolean connect(String pseudo) {
+                return pseudo != null && !pseudo.trim().isEmpty();
+            }
+        };
+
+        EnterPseudoPanel pseudoPanel = new EnterPseudoPanel(this, controller);
         JPanel panel2 = new JPanel();
 
         mainPanel.add(pseudoPanel, "Enter Nickname");

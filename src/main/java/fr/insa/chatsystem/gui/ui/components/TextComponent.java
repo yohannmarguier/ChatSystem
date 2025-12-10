@@ -1,6 +1,9 @@
 package fr.insa.chatsystem.gui.ui.components;
 
 import javax.swing.*;
+
+import fr.insa.chatsystem.gui.ui.controller.PseudoController;
+
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -17,6 +20,8 @@ public class TextComponent extends JTextField {
     private final String placeholder;
     private boolean showingPlaceholder;
     public boolean isPseudoOK;
+
+
 
     public TextComponent(String placeholder) {
         super();
@@ -73,14 +78,21 @@ public class TextComponent extends JTextField {
     }
 
     // Connect to the server using the given nickname (pseudo)
-    public void connectionUser() {
+    public void connectionUser(PseudoController controller) {
         if (showingPlaceholder) {
             JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Missing nickname",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
         String nickname = getText().trim();
+
         if (nickname.isEmpty()) {
+            JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Invalid nickname",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        if (!controller.connect(nickname)) {
             JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Invalid nickname",
                     JOptionPane.WARNING_MESSAGE);
         } else {
