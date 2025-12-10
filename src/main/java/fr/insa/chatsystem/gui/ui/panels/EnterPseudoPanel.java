@@ -2,6 +2,7 @@ package fr.insa.chatsystem.gui.ui.panels;
 
 import fr.insa.chatsystem.gui.ui.MainFrame;
 import fr.insa.chatsystem.gui.ui.components.TextComponent;
+import fr.insa.chatsystem.gui.ui.controller.PseudoController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,11 +14,14 @@ public class EnterPseudoPanel extends JPanel{
 
     public static final String PLACEHOLDER = "Enter nickname";
 
-    public EnterPseudoPanel(MainFrame frame) {
+    PseudoController controller;
 
+    public EnterPseudoPanel(MainFrame frame, PseudoController controller) {
         this.setLayout(new BorderLayout());
         this.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
+        
+        this.controller = controller;
+        
         // Create a string label positioned on the left side of the panel.
         JLabel nicknameLabel = new JLabel("Nickname:");
         nicknameLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -33,7 +37,7 @@ public class EnterPseudoPanel extends JPanel{
         sendButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                component.connectionUser();
+                component.connectionUser(controller);
                 if (component.isPseudoOK) {
                     frame.switchPanel("Chatroom");
                 }
