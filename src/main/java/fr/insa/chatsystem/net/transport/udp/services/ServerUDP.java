@@ -20,7 +20,7 @@ public final class ServerUDP implements Runnable{
     private ArrayList<String> ignoredAddresses;
 
     public ServerUDP(IOContext ioCxt){
-        this.receiver = new ReceiverUDP(ioCxt);
+        this.receiver = new ReceiverUDP(ioCxt.getSocket());
         this.ioContext = ioCxt;
     }
 

@@ -10,19 +10,19 @@ public class NetworkEventManager {
     HashMap<NetworkMsgType, ArrayList<NetworkListener>> listenersMap = new HashMap<>();
     ArrayList<NetworkListener> listeners;
 
-    public void subscribe(NetworkMsgType type, NetworkListener listener){
-        if(!listenersMap.get(type).contains(listener)){
-            listenersMap.get(type).add(listener);
+    public void subscribe(NetworkListener listener){
+        if(!listeners.contains(listener)){
+            listeners.add(listener);
         }
     }
 
-    public boolean unsubscribe(NetworkMsgType type, NetworkListener listener){
-        return listenersMap.get(type).remove(listener);
+    public boolean unsubscribe(NetworkListener listener){
+        return listeners.remove(listener);
     }
 
 
     public void notify(NetworkMsg msg){
-        for(NetworkListener l : listenersMap.get(msg.getType())){
+        for(NetworkListener l : listeners){
             switch (msg) {
                 case ConnectionInitMsg e -> l.onConnectionRequest(e);
                 case DisconnectionMsg e -> l.onDisconnection(e);

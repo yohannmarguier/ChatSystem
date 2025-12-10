@@ -23,7 +23,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         this.ioCxt = new IOContext(port);
 
         this.serverUDP = new ServerUDP(ioCxt);
-        this.senderUDP = new SenderUDP(ioCxt);
+        this.senderUDP = new SenderUDP(ioCxt.getSocket());
 
         ioCxt.getManager().subscribe(this);
     }
