@@ -40,8 +40,8 @@ public class NetworkDiscoverer{
             }
         }, hostUser, null);
 
-
         DiscoveryView.initialize(cxt);
+        cxt.getTransportService().start();
     }
 
     /**
@@ -71,20 +71,39 @@ public class NetworkDiscoverer{
              */
             long timeoutMS = 500;
             long start = System.currentTimeMillis();
-            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE|| System.currentTimeMillis()-start <= timeoutMS){
+            long counter = 0;
+            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE && System.currentTimeMillis()-start <= timeoutMS){
                 /*
                  * blocks while the state does not change <=> while a response is not handled /
                  * it expires at the time end of the timeout
                  */
+                counter = System.currentTimeMillis()-start;
             }
 
-            /* THE TIMEOUT  */
+            /* THE TIMEOUT has expired so You have no response => you are connected and alone in the network. */
             if(System.currentTimeMillis() - start > timeoutMS){
-                System.out.println("TIMEOUT-connection");
+                System.out.println("TIMEOUT-connection : Alone in the network");
+                User host = cxt.getHostUser();
+                cxt.getContactList().addUser(host.getID(), pseudo, host.getAddress(), host.getPort());
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+                return true;
+            }
+
+            /**
+             * The TIMEOUT has no expired so an AcceptanceMsg or a RejectionMsg has been received.
+             * It returns if the client has been successfully accepted.
+             */
+            if(cxt.getDiscoveryState() == DiscoveryState.ACCEPTANCE_RECEIVED){
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+                return true;
+            }else if (cxt.getDiscoveryState() == DiscoveryState.REJECTION_RECEIVED){
                 cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
                 return false;
+            }else{
+                // happens if the state has been changed to a incompatible state (compatible means REJECTION_RECEIVED or
+                // ACCEPTANCE_RECEIVED since the connection request has been sent.
+                throw new RuntimeException("Invalid discovery state: the current state is not one of those accepted.");
             }
-            return true;
         }else{
             return false;
         }
@@ -106,6 +125,7 @@ public class NetworkDiscoverer{
 
             // broadcast the disconnection message.
             cxt.getTransportService().broadcast(msg);
+            cxt.getTransportService().stop();
             cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
         }
     }
@@ -138,7 +158,7 @@ public class NetworkDiscoverer{
              */
             long timeoutMS = 500;
             long start = System.currentTimeMillis();
-            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE || System.currentTimeMillis()-start <= timeoutMS){
+            while(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE && System.currentTimeMillis()-start <= timeoutMS){
                 /*
                  * blocks while the state does not change <=> while a response is not handled /
                  * it expires at the time end of the timeout
@@ -148,12 +168,31 @@ public class NetworkDiscoverer{
 
             /* THE TIMEOUT  */
             if(System.currentTimeMillis() - start > timeoutMS){
-                // TIMEOUT has expired.
+                // TIMEOUT has expired : alone in the network or no response.
                 cxt.setDiscoveryState(DiscoveryState.CONNECTED);
                 System.out.println("TIMEOUT-pseudo");
-                return false;
+                if(cxt.getContactList().size() == 1){
+                    // Indeed, the client is alone in the network.
+                    cxt.getContactList().changePseudo(cxt.getHostUser().getID(), pseudo);
+                    return true;
+                }else{
+                    // the client is connected with an other(s) peer(s).
+                    System.out.println("NetworkDiscover: No response from the network");
+                    return false;
+                }
             }
-            return true;
+
+            // only returns if the pseudo has been changed => does not process the change. This process appends directly
+            // with the ValidPseudoMsg or the InvalidPseudoMsg;
+            if(cxt.getDiscoveryState() == DiscoveryState.VALID_PSEUDO_RECEIVED){
+                return true;
+            }else if(cxt.getDiscoveryState() == DiscoveryState.INVALID_PSEUDO_RECEIVED){
+                return false;
+            }else{
+                // happens if the state has been changed to a incompatible state (compatible means VALID_PSEUDO_RECEIVED
+                // or INVALID_PSEUDO_RECEIVED since the connection request has been sent.
+                throw new RuntimeException("Invalid discovery state: the current state is not one of those accepted.");
+            }
         }else{
             System.out.println("CAN'T change the pseudo, the user has not been connected yet.");
             return false;

@@ -56,6 +56,7 @@ public final class ValidPseudoMsg extends NetworkMsg {
             ContactList contactList = ContactList.getInstance();
             System.out.println("[---PEERS--] Pseudo change accepted by "+getOwnerAddress());
             contactList.changePseudo(cxt.getHostUser().getID(), getPseudo());
+            cxt.setDiscoveryState(DiscoveryState.VALID_PSEUDO_RECEIVED);
             cxt.getEventManager().notify(this);
         }
     }

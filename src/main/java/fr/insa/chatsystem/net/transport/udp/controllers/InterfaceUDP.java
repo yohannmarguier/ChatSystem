@@ -17,6 +17,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
 
     protected ServerUDP serverUDP;
     protected SenderUDP senderUDP;
+    protected Thread listeningThread;
 
     public InterfaceUDP(int port){
         this.port = port;
@@ -25,6 +26,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         this.serverUDP = new ServerUDP(ioCxt);
         this.senderUDP = new SenderUDP(ioCxt.getSocket());
 
+        listeningThread = new Thread(serverUDP);
         ioCxt.getManager().subscribe(this);
     }
 
@@ -34,12 +36,14 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        serverUDP.listen();
+        listeningThread.start();
     }
 
     public void stop(){
         senderUDP.close();
-        serverUDP.listen();
+        serverUDP.stop();
+        listeningThread.interrupt();
+
     }
 
     public boolean send(DatagramMsg<T> msg){

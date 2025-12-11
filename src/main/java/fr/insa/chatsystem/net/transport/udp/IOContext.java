@@ -5,8 +5,8 @@ import java.net.SocketException;
 
 public class IOContext {
 
-    private DatagramSocket socket;
-    private UDPEventManager manager;
+    private final DatagramSocket socket;
+    private final UDPEventManager manager;
     // LOGGER.
 
     public IOContext(int port){
@@ -25,4 +25,5 @@ public class IOContext {
     public UDPEventManager getManager() {
         return manager;
     }
+
 }

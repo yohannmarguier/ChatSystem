@@ -46,11 +46,11 @@ public final class DiscoveryContext {
         return logger;
     }
 
-    public DiscoveryState getDiscoveryState() {
+    public synchronized DiscoveryState getDiscoveryState() {
         return discoveryState;
     }
 
-    public void setDiscoveryState(DiscoveryState state){
+    public synchronized void setDiscoveryState(DiscoveryState state){
         this.discoveryState = state;
     }
 }
