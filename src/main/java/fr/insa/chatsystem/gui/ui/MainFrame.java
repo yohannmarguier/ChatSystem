@@ -25,6 +25,7 @@ public class MainFrame extends JFrame{
         PseudoController controller = new PseudoController() {
             @Override
             public boolean connect(String pseudo) {
+                // TODO: Implement actual connection logic here
                 return pseudo != null && !pseudo.trim().isEmpty();
             }
         };
