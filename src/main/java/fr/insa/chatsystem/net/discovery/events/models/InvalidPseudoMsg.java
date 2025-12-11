@@ -53,7 +53,7 @@ public final class InvalidPseudoMsg extends NetworkMsg {
     public void handle(DiscoveryContext cxt) {
         if(cxt.getDiscoveryState() == DiscoveryState.WAITING_PSEUDO_REQUEST_RESPONSE){
             System.out.println("[---PEERS--] Pseudo change rejected by "+getOwnerAddress());
-            cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+            cxt.setDiscoveryState(DiscoveryState.INVALID_PSEUDO_RECEIVED);
             cxt.getEventManager().notify(this);
         }
     }

@@ -27,6 +27,8 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable{
     protected final T type;
     /** json is the representation of the DatagramMsg in the jsonFormat*/
     protected final JSONObject json;
+    /** true is the message is for the broadcast else false */
+    protected final boolean bBroacast;
 
     /*-----------------------------------------Constructors-----------------------------------*/
 
@@ -49,8 +51,13 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable{
         /* Fills the json with information */
         this.json = new JSONObject();
         json.put("type", type.getLabel());
-        json.put("targetAddress", targetAddress.getHostAddress());
-        json.put("targetPort", ownerPort);
+        if(getTargetAddress() == null && getTargetPort() == 0){
+            bBroacast = true;
+        }else{
+            bBroacast = false;
+            json.put("targetAddress", targetAddress.getHostAddress());
+            json.put("targetPort", ownerPort);
+        }
         json.put("ownerAddress", ownerAddress.getHostAddress());
         json.put("ownerPort", ownerPort);
     }

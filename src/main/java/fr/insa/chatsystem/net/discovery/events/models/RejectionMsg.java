@@ -65,7 +65,7 @@ public final class RejectionMsg extends NetworkMsg {
     public void handle(DiscoveryContext cxt) {
         if(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE){
             System.out.println("[---PEERS--] Connection rejected by "+ getOwnerAddress());
-            cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
+            cxt.setDiscoveryState(DiscoveryState.REJECTION_RECEIVED);
             cxt.getEventManager().notify(this);
         }
     }

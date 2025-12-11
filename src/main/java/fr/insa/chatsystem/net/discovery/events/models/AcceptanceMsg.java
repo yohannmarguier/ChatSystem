@@ -62,10 +62,10 @@ public final class AcceptanceMsg extends NetworkMsg {
      */
     @Override
     public void handle(DiscoveryContext cxt) {
-        if(cxt.getDiscoveryState() != DiscoveryState.CONNECTED){
+        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE){
             System.out.println("[---PEERS--] Connection accepted by "+getOwnerAddress().getHostAddress());
             ContactList.getInstance().copyFromJSON(getContactList());
-            cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+            cxt.setDiscoveryState(DiscoveryState.ACCEPTANCE_RECEIVED);
             cxt.getEventManager().notify(this);
         }
     }
