@@ -122,7 +122,7 @@ public class NetworkDiscoverer{
             DisconnectionMsg msg = new DisconnectionMsg(
                     cxt.getHostUser().getID(),
                     null,
-                    0,
+                    DISCOVERY_PORT,
                     cxt.getHostUser().getAddress(),
                     cxt.getHostUser().getPort()
             );
