@@ -72,7 +72,8 @@ public class TextComponent extends JTextField {
         }
     }
 
-    public void checkPseudo() {
+    // Connect to the server using the given nickname (pseudo)
+    public void connectionUser() {
         if (showingPlaceholder) {
             JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Missing nickname",
                     JOptionPane.WARNING_MESSAGE);
