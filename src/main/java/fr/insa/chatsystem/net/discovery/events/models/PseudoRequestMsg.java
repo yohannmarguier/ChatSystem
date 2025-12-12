@@ -100,12 +100,12 @@ public final class PseudoRequestMsg extends NetworkMsg {
             }
             int owner = json.getInt("owner");
             String requestedPseudo = json.getString("pseudo");
-            String targetAddress = json.getString("targetAddress");
+            InetAddress targetAddress = null; // This is the convention for broadcasting msg.
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
             int ownerPort = json.getInt("ownerPort");
             try{
-                return new PseudoRequestMsg(owner, requestedPseudo, InetAddress.getByName(targetAddress), targetPort, InetAddress.getByName(ownerAddress), ownerPort);
+                return new PseudoRequestMsg(owner, requestedPseudo, targetAddress, targetPort, InetAddress.getByName(ownerAddress), ownerPort);
             }catch (UnknownHostException e){
                 throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
             }

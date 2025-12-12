@@ -189,12 +189,15 @@ public class NetworkDiscoverer{
             // only returns if the pseudo has been changed => does not process the change. This process appends directly
             // with the ValidPseudoMsg or the InvalidPseudoMsg;
             if(cxt.getDiscoveryState() == DiscoveryState.VALID_PSEUDO_RECEIVED){
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
                 return true;
             }else if(cxt.getDiscoveryState() == DiscoveryState.INVALID_PSEUDO_RECEIVED){
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
                 return false;
             }else{
                 // happens if the state has been changed to a incompatible state (compatible means VALID_PSEUDO_RECEIVED
                 // or INVALID_PSEUDO_RECEIVED since the connection request has been sent.
+                cxt.setDiscoveryState(DiscoveryState.CONNECTED);
                 throw new RuntimeException("Invalid discovery state: the current state is not one of those accepted.");
             }
         }else{
