@@ -1,6 +1,7 @@
 package fr.insa.chatsystem.gui.ui.panels;
 
 import fr.insa.chatsystem.gui.ui.MainFrame;
+import fr.insa.chatsystem.gui.ui.components.TextComponent;
 
 import javax.swing.*;
 import java.awt.*;
