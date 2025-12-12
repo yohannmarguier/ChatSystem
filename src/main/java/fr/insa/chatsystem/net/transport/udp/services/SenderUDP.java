@@ -38,7 +38,7 @@ public class SenderUDP {
     /**
      * Instantiates a new {@code SenderUDP} by reusing an existing {@link DatagramSocket}.
      * In this mode, the {@code SenderUDP} does not own the socket and will not close it.
-     *
+     *Discoverer
      * @param socket {@link DatagramSocket} used to send messages
      * @throws IllegalArgumentException if {@code socket} is {@code null}
      */
@@ -132,10 +132,10 @@ public class SenderUDP {
         if (!isOpened) {
             throw new IOException("[SenderUDP] Sender is not opened");
         }
-        //socket.setBroadcast(true);
+        socket.setBroadcast(true);
         byte[] buffer = message.getBytes();
 
-        InetAddress broadcastAddress = InetAddress.getByName("192.168.56.101");
+        InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
         DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
         socket.send(packet);
     }
