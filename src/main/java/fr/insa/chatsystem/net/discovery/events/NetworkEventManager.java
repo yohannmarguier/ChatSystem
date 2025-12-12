@@ -8,7 +8,7 @@ import java.util.HashMap;
 public class NetworkEventManager {
 
     HashMap<NetworkMsgType, ArrayList<NetworkListener>> listenersMap = new HashMap<>();
-    ArrayList<NetworkListener> listeners;
+    ArrayList<NetworkListener> listeners = new ArrayList<>();
 
     public void subscribe(NetworkListener listener){
         if(!listeners.contains(listener)){

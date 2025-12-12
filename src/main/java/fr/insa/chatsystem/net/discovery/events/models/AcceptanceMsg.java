@@ -72,11 +72,6 @@ public final class AcceptanceMsg extends NetworkMsg {
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
 
-    /* Adds the Class constructor to the NetworkMsgType */
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.ACCEPT_CONNECTION, DisconnectionMsg::fromJSON);
-    }
-
     /**
      * Returns an AcceptanceMsg
      * @param json

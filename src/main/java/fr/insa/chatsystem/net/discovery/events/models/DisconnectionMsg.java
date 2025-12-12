@@ -51,9 +51,6 @@ public final class DisconnectionMsg extends NetworkMsg {
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
 
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.INIT_DISCONNECTION, DisconnectionMsg::fromJSON);
-    }
 
     public static DisconnectionMsg fromJSON(JSONObject json){
         try {

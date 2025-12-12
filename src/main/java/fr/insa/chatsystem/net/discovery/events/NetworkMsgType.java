@@ -40,11 +40,11 @@ public enum NetworkMsgType implements IMsgType, JSONSerializable {
     /** is the label of type*/
     private final String string;
 
-    private static final Map<Integer, NetworkMsgType> MAP = new HashMap<>();
+    private static final Map<String, NetworkMsgType> MAP = new HashMap<>();
 
     static {
         for (NetworkMsgType t : values()) {
-            MAP.put(t.code, t);
+            MAP.put(t.string, t);
         }
     }
 
@@ -65,9 +65,9 @@ public enum NetworkMsgType implements IMsgType, JSONSerializable {
 
 
     public static NetworkMsgType fromJSON(JSONObject json) throws JSONException {
-        int code = json.getInt("type");
-        NetworkMsgType t = MAP.get(code);
-        if (t == null) throw new JSONException("Unknown DatagramMsgType: " + code);
+        String str = json.getString("type");
+        NetworkMsgType t = MAP.get(str);
+        if (t == null) throw new JSONException("Unknown DatagramMsgType: " + str);
         return t;
     }
 

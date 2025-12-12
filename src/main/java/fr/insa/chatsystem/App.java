@@ -86,6 +86,8 @@ public class App
                 case "ls":
                     ContactList.getInstance().print();
                     break;
+                case "status":
+                    discoverer.getState();
                 default:
                     System.out.println("Invalid command");
                     break;
