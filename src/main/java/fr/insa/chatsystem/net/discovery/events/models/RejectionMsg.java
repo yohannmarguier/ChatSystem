@@ -36,6 +36,7 @@ public final class RejectionMsg extends NetworkMsg {
         super(owner, NetworkMsgType.REJECT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.pseudo = pseudo;
         this.reason = reason;
+        fillJson();
     }
 
     /**

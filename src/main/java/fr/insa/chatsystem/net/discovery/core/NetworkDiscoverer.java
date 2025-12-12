@@ -31,9 +31,11 @@ public class NetworkDiscoverer{
         this.cxt = DiscoveryConfig.createDiscoveryContext(new InterfaceUDP<NetworkMsgType>(DISCOVERY_PORT) {
             @Override
             public void onMsgReceived(DatagramPacket msg) {
-                String strMsg = new String(msg.getData(), 0, msg.getLength());
-                NetworkMsg netMsg = NetworkMsgFactory.fromJSONString(strMsg);
-                netMsg.handle(cxt);
+                if(cxt.getDiscoveryState().isAuthorizedListening()){
+                    String strMsg = new String(msg.getData(), 0, msg.getLength());
+                    NetworkMsg netMsg = NetworkMsgFactory.fromJSONString(strMsg);
+                    netMsg.handle(cxt);
+                }
             }
 
             @Override

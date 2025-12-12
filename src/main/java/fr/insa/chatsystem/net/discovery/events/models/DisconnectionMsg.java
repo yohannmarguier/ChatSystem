@@ -44,6 +44,10 @@ public final class DisconnectionMsg extends NetworkMsg {
         if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
             System.out.println("[---HOST---] Disconnection from "+getOwnerAddress().getHostAddress());
             String pseudo = cxt.getContactList().getUserFromID(getOwner()).getPseudo();
+            if(pseudo == null){
+                System.out.println("disconnection init by someone who was not in the contact list");
+                return;
+            }
             cxt.getContactList().removeUser(pseudo);
             cxt.getEventManager().notify(this);
         }
