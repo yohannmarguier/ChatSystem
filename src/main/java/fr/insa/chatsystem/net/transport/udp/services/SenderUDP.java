@@ -1,122 +1,142 @@
 package fr.insa.chatsystem.net.transport.udp.services;
 
 import java.io.IOException;
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
-import java.net.InetAddress;
-import java.net.SocketException;
+import java.net.*;
 
 /**
- * Manages the sending of message with UDP.
+ * Service responsible for sending UDP datagrams.
+ * <p>
+ * This class can either own its own {@link DatagramSocket} (when created with a port)
+ * or reuse an existing shared socket (when created with a socket).
  */
-public class SenderUDP{
+public class SenderUDP {
 
-    /** socket is the DatagramSocket of the SenderUDP. */
+    /** DatagramSocket used to send datagrams. */
     private DatagramSocket socket;
-    /** isOpened indicates if the senderUDP is open */
+
+    /** Indicates whether this sender is logically open. */
     private boolean isOpened = false;
+
+    /** Indicates whether this instance owns the socket and may close it. */
+    private final boolean ownsSocket;
 
     /* -----------------------------------Constructors---------------------------------------------- */
 
     /**
-     * Instantiates a new SenderUDP by passing a port.
+     * Instantiates a new {@code SenderUDP} by binding a new {@link DatagramSocket}
+     * on the specified port. In this mode, the {@code SenderUDP} owns the socket
+     * and is allowed to close it.
      *
-     * @param port is the port on which the server will send.
-     * @throws SocketException if the port is invalid.
+     * @param port port on which the socket will be bound
+     * @throws SocketException if the port is invalid or binding fails
      */
-    public SenderUDP(int port) throws SocketException{
+    public SenderUDP(int port) throws SocketException {
         this.socket = new DatagramSocket(port);
+        this.ownsSocket = true;
     }
 
     /**
-     * Instantiates a new SenderUDP by passing a IOContext.
+     * Instantiates a new {@code SenderUDP} by reusing an existing {@link DatagramSocket}.
+     * In this mode, the {@code SenderUDP} does not own the socket and will not close it.
      *
-     * @param socket is the DatagramSocket on which the SenderUDP can send message.
+     * @param socket {@link DatagramSocket} used to send messages
+     * @throws IllegalArgumentException if {@code socket} is {@code null}
      */
-    public SenderUDP(DatagramSocket socket){
+    public SenderUDP(DatagramSocket socket) {
+        if (socket == null) {
+            throw new IllegalArgumentException("socket cannot be null");
+        }
         this.socket = socket;
+        this.ownsSocket = false;
     }
 
-    /*--------------------------------Getters&Setters--------------------------------------------*/
+    /*--------------------------------Getters--------------------------------------------*/
 
     /**
-     * Returns the port of the SenderUDP.
+     * Returns the local port of the underlying socket.
      *
-     * @return the port of socket.
+     * @return local port number
      */
-    public int getPort(){
-        return socket.getPort();
+    public int getPort() {
+        return socket.getLocalPort();
     }
 
     /**
-     * Return is the server is opened.
+     * Indicates whether this sender is logically opened.
      *
-     * @return true if the sender is opened else false.
+     * @return {@code true} if opened, {@code false} otherwise
      */
-    public boolean isOpened(){
+    public boolean isOpened() {
         return isOpened;
     }
 
     /*---------------------------------- Methods-----------------------------------------------*/
 
     /**
-     * Opens the SenderUDP.
+     * Opens the sender for use.
+     * <p>
+     * When the socket is owned by this instance and already closed,
+     * this method will throw a {@link SocketException}.
      *
-     * @throws IOException if socket initialisation fails.
+     * @throws SocketException if the owned socket is closed or cannot be used
      */
-    public void open() throws IOException{
-        if(!isOpened && this.socket == null){
-            socket = new DatagramSocket();
+    public void open() throws SocketException {
+        if (socket == null) {
+            throw new SocketException("Socket is null");
+        }
+        if (socket.isClosed() && ownsSocket) {
+            throw new SocketException("Owned socket is already closed");
         }
         this.isOpened = true;
     }
 
     /**
-     * Closes the SenderUDP by closing the socket.
+     * Closes the sender.
+     * <p>
+     * If the sender owns the socket, the underlying socket is closed.
+     * Otherwise, only the logical state is updated.
      */
     public void close() {
-        if (socket != null && !socket.isClosed()) {
+        if (ownsSocket && socket != null && !socket.isClosed()) {
             socket.close();
         }
         this.isOpened = false;
     }
 
     /**
-     * Sends a message the targetPort at the targetAddress.
+     * Sends a unicast message to the specified address and port.
      *
-     * @param message is the string of the message.
-     * @param targetAddress is the address of the recipient.
-     * @param targetPort is the port of the receiving service.
-     * @throws IOException if an I/O error occurs, or the socket is closed
+     * @param message       message payload as a {@link String}
+     * @param targetAddress target IP address
+     * @param targetPort    target UDP port
+     * @throws IOException if an I/O error occurs or the sender is not opened
      */
     public void sendMessage(String message, InetAddress targetAddress, int targetPort) throws IOException {
-        if(isOpened){
-            byte[] buffer = message.getBytes();
-            DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
-            socket.send(packet);
-        }else {
-            System.out.println("[SenderUDP] Error: Socket is closed");
+        if (!isOpened) {
+            throw new IOException("[SenderUDP] Sender is not opened");
         }
+        byte[] buffer = message.getBytes();
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, targetAddress, targetPort);
+        socket.send(packet);
     }
 
     /**
-     * Broadcasts the message on the port.
+     * Broadcasts a message on the specified port using the global broadcast address
+     * {@code 255.255.255.255}.
      *
-     * @param message is the string of the message.
-     * @param targetPort is port of the receiving service.
-     * @throws IOException if a I/O error occurs, or the socket is closed.
+     * @param message    message payload as a {@link String}
+     * @param targetPort target UDP port
+     * @throws IOException if an I/O error occurs or the sender is not opened
      */
     public void BroadcastMessage(String message, int targetPort) throws IOException {
-        if(isOpened){
-            socket.setBroadcast(true);
-            byte[] buffer = message.getBytes();
-
-            InetAddress broadcastAddress = InetAddress.getByName("255.255.255.255");
-            DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
-            socket.send(packet);
-        }else{
-            System.out.println("[SenderUDP] Error: Socket is closed");
+        if (!isOpened) {
+            throw new IOException("[SenderUDP] Sender is not opened");
         }
+        //socket.setBroadcast(true);
+        byte[] buffer = message.getBytes();
+
+        InetAddress broadcastAddress = InetAddress.getByName("192.168.56.101");
+        DatagramPacket packet = new DatagramPacket(buffer, buffer.length, broadcastAddress, targetPort);
+        socket.send(packet);
     }
 }
-

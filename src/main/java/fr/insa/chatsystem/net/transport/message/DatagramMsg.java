@@ -3,122 +3,174 @@ package fr.insa.chatsystem.net.transport.message;
 import fr.insa.chatsystem.net.JSONSerializable;
 import org.json.JSONObject;
 
-import java.net.DatagramPacket;
 import java.net.InetAddress;
 
 /**
- * Represents a Message store in a DatagramPacket
+ * Represents a logical message together with addressing information intended
+ * to be transported inside a UDP datagram.
+ * <p>
+ * A {@code DatagramMsg} has:
+ * <ul>
+ *     <li>a {@link IMsgType} describing the semantic type of the message</li>
+ *     <li>target network information (address/port), or broadcast semantics</li>
+ *     <li>owner network information (address/port)</li>
+ *     <li>a JSON representation of all these fields</li>
+ * </ul>
  *
- * @param <T> is a Enum that represents every type your message can take.
+ * @param <T> enum type representing the different possible message types
  */
-public class DatagramMsg<T extends IMsgType> implements JSONSerializable{
+public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
 
-    /* this is the network communication for the target user.
-    *  if the targetAddress is null and the port is 0 then it means the packet is for broadcast.
-    */
+    /**
+     * Target network address.
+     * If {@code null}, the message is considered a broadcast.
+     */
     protected final InetAddress targetAddress;
+
+    /** Target UDP port. */
     protected final int targetPort;
 
-    /* this is the network communication information for the owner user */
+    /** Owner/sender network address. */
     protected final InetAddress ownerAddress;
+
+    /** Owner/sender UDP port. */
     protected final int ownerPort;
 
-    /** type is an instance of an Enum which implements IMsgType to represents every type a DatagramMsg can be */
+    /** Semantic type of the message. */
     protected final T type;
-    /** json is the representation of the DatagramMsg in the jsonFormat*/
+
+    /** JSON representation of the message. */
     protected final JSONObject json;
-    /** true is the message is for the broadcast else false */
-    protected final boolean bBroacast;
+
+    /** {@code true} if this message is intended for broadcast, {@code false} otherwise. */
+    protected final boolean broadcast;
 
     /*-----------------------------------------Constructors-----------------------------------*/
 
     /**
-     * Instantiates a DatagramMsg with the correct type
+     * Instantiates a {@code DatagramMsg} with the given type and addressing information.
      *
-     * @param type is the IMsgType of the DatagramMsg
-     * @param targetAddress is the InetAddress of the target.
-     * @param targetPort is the port on which the message will be sent.
-     * @param ownerAddress is the InetAddress to join the owner of the message.
-     * @param ownerPort is the port to join the owner of the message.
+     * @param type          message type, must not be {@code null}
+     * @param targetAddress IP address of the target, or {@code null} for broadcast
+     * @param targetPort    UDP port on which the message will be sent
+     * @param ownerAddress  IP address of the owner/sender, must not be {@code null}
+     * @param ownerPort     UDP port to reach the owner/sender
+     * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
+     *                                  or if {@code ownerPort} is out of valid range
      */
-    public DatagramMsg(T type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public DatagramMsg(T type,
+                       InetAddress targetAddress,
+                       int targetPort,
+                       InetAddress ownerAddress,
+                       int ownerPort) {
+
+        if (type == null) {
+            throw new IllegalArgumentException("type cannot be null");
+        }
+        if (ownerAddress == null) {
+            throw new IllegalArgumentException("ownerAddress cannot be null");
+        }
+        if (ownerPort <= 0 || ownerPort > 65535) {
+            throw new IllegalArgumentException("ownerPort out of range: " + ownerPort);
+        }
+
         this.type = type;
         this.targetAddress = targetAddress;
         this.targetPort = targetPort;
         this.ownerAddress = ownerAddress;
         this.ownerPort = ownerPort;
 
-        /* Fills the json with information */
+        this.broadcast = (targetAddress == null);
+
+        // Build JSON representation
         this.json = new JSONObject();
         json.put("type", type.getLabel());
-        if(getTargetAddress() == null && getTargetPort() == 0){
-            bBroacast = true;
-        }else{
-            bBroacast = false;
+
+        if (broadcast) {
+            json.put("broadcast", true);
+            json.put("targetPort", targetPort);
+        } else {
             json.put("targetAddress", targetAddress.getHostAddress());
-            json.put("targetPort", ownerPort);
+            json.put("targetPort", targetPort); // corrected: use targetPort, not ownerPort
         }
+
         json.put("ownerAddress", ownerAddress.getHostAddress());
         json.put("ownerPort", ownerPort);
     }
 
-    /*----------------------------------------Getters&Setters---------------------------------------*/
+    /*----------------------------------------Getters---------------------------------------*/
 
     /**
-     * Returns the InetAddress of the target of the DatagramMsg
+     * Returns the target IP address.
      *
-     * @return the target InetAddress.
+     * @return target {@link InetAddress}, or {@code null} if this is a broadcast message
      */
-    public InetAddress getTargetAddress () {
+    public InetAddress getTargetAddress() {
         return targetAddress;
     }
 
     /**
-     * Returns the port of the target of the DatagramMsg
+     * Returns the target UDP port.
      *
-     * @return the target port
+     * @return target port number
      */
     public int getTargetPort() {
         return targetPort;
     }
 
     /**
-     * Returns the Address to join the owner of the message.
+     * Returns the owner/sender IP address.
      *
-     * @return the InetAddress of the owner.
+     * @return owner {@link InetAddress}
      */
     public InetAddress getOwnerAddress() {
         return ownerAddress;
     }
 
     /**
-     * Return the port to join the owner of the message.
+     * Returns the owner/sender UDP port.
      *
-     * @return the ownerPort.
+     * @return owner port number
      */
-    public int getOwnerPort(){
+    public int getOwnerPort() {
         return ownerPort;
     }
 
     /**
-     * Returns the type of the DatagramMsg
+     * Returns the semantic type of the message.
      *
-     * @return the type of the DatagramMsg
+     * @return message type
      */
-    public T getType () {
+    public T getType() {
         return type;
     }
 
+    /**
+     * Indicates whether this message is intended for broadcast.
+     *
+     * @return {@code true} if broadcast, {@code false} otherwise
+     */
+    public boolean isBroadcast() {
+        return broadcast;
+    }
+
+    /**
+     * Returns the JSON representation of this message.
+     *
+     * @return {@link JSONObject} describing this message
+     */
     @Override
     public JSONObject toJSON() {
         return json;
     }
 
+    /**
+     * Returns the string representation of this message, which is its JSON string.
+     *
+     * @return JSON string representation
+     */
     @Override
     public String toString() {
         return toJSONString();
     }
-
-    /*-----------------------------------------METHODS-----------------------------------------------*/
-
 }

@@ -8,59 +8,147 @@ import fr.insa.chatsystem.net.transport.udp.services.SenderUDP;
 import fr.insa.chatsystem.net.transport.udp.services.ServerUDP;
 
 import java.io.IOException;
-import java.net.InetAddress;
 
+/**
+ * High-level UDP interface that ties together a shared {@link java.net.DatagramSocket},
+ * a receiving server thread and a sender service.
+ * <p>
+ * Implementations must provide concrete behavior for {@link UDPListerner} callbacks.
+ *
+ * @param <T> message type enum implementing {@link IMsgType}
+ */
 public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
 
-    protected int port;
-    protected IOContext ioCxt;
+    /** UDP port used for both send and receive operations. */
+    protected final int port;
 
-    protected ServerUDP serverUDP;
-    protected SenderUDP senderUDP;
-    protected Thread listeningThread;
+    /** IO context holding the shared DatagramSocket and the event manager. */
+    protected final IOContext ioCxt;
 
-    public InterfaceUDP(int port){
+    /** UDP server responsible for listening to incoming datagrams. */
+    protected final ServerUDP serverUDP;
+
+    /** UDP sender responsible for sending datagrams using the shared socket. */
+    protected final SenderUDP senderUDP;
+
+    /** Thread running the server listening loop. */
+    protected final Thread listeningThread;
+
+    /**
+     * Creates a new UDP interface bound to the given port.
+     * <p>
+     * This constructor creates an {@link IOContext}, a {@link ServerUDP} and a {@link SenderUDP}
+     * sharing the same underlying {@link java.net.DatagramSocket}. It also subscribes this
+     * instance to the {@link fr.insa.chatsystem.net.transport.udp.UDPEventManager}.
+     *
+     * @param port UDP port to bind for both sending and receiving
+     */
+    public InterfaceUDP(int port) {
         this.port = port;
         this.ioCxt = new IOContext(port);
 
         this.serverUDP = new ServerUDP(ioCxt);
         this.senderUDP = new SenderUDP(ioCxt.getSocket());
 
-        listeningThread = new Thread(serverUDP);
+        this.listeningThread = new Thread(serverUDP, "UDP-Server-Thread-" + port);
         ioCxt.getManager().subscribe(this);
     }
 
+    /**
+     * Starts the UDP services: opens the sender and starts the listening thread.
+     *
+     * @throws RuntimeException if the underlying sender fails to open
+     */
     public void start() {
         try {
             senderUDP.open();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Failed to open UDP sender", e);
         }
         listeningThread.start();
     }
 
-    public void stop(){
-        senderUDP.close();
+    /**
+     * Stops the UDP services.
+     * <ul>
+     *     <li>Signals the server to stop listening</li>
+     *     <li>Closes the shared socket to unblock any pending receive</li>
+     *     <li>Marks the sender as closed</li>
+     *     <li>Interrupts the listening thread as a last resort</li>
+     * </ul>
+     */
+    public void stop() {
         serverUDP.stop();
+        if (!ioCxt.getSocket().isClosed()) {
+            ioCxt.getSocket().close();
+        }
+        senderUDP.close();
         listeningThread.interrupt();
-
     }
 
-    public boolean send(DatagramMsg<T> msg){
+    /**
+     * Sends a unicast message using the underlying {@link SenderUDP}.
+     *
+     * @param msg message to send, containing target address and port
+     * @return {@code true} if the message was successfully queued to the socket,
+     *         {@code false} if an I/O error occurred
+     */
+    public boolean send(DatagramMsg<T> msg) {
         try {
-            senderUDP.sendMessage(msg.toJSONString(), msg.getTargetAddress(), msg.getTargetPort());
+            senderUDP.sendMessage(
+                    msg.toJSONString(),
+                    msg.getTargetAddress(),
+                    msg.getTargetPort()
+            );
             return true;
         } catch (IOException e) {
+            // Could be logged if needed
             return false;
         }
     }
 
-    public boolean broadcast(DatagramMsg<T> msg){
+    /**
+     * Broadcasts a message on the target port specified by the {@link DatagramMsg}.
+     * <p>
+     * The {@link DatagramMsg} is expected to have a valid target port; the target address
+     * is ignored and replaced with the global broadcast address (255.255.255.255).
+     *
+     * @param msg message to broadcast
+     * @return {@code true} if the message was successfully queued to the socket,
+     *         {@code false} if an I/O error occurred
+     */
+    public boolean broadcast(DatagramMsg<T> msg) {
         try {
-            senderUDP.BroadcastMessage(msg.toJSONString(), msg.getTargetPort());
+            senderUDP.BroadcastMessage(
+                    msg.toJSONString(),
+                    msg.getTargetPort()
+            );
             return true;
         } catch (IOException e) {
+            // Could be logged if needed
             return false;
+        }
+    }
+
+    /**
+     * Adds an IP address to the ignore list of the listener of the listener.
+     *
+     * @param address IP address to remove, may be {@code null}
+     */
+    public void addIgnoredAddress(String address) {
+        if (address != null) {
+            serverUDP.addIgnoredAddress(address);
+        }
+    }
+
+    /**
+     * Removes an IP address from the ignore list of the listener.
+     *
+     * @param address IP address to remove, may be {@code null}
+     */
+    public void removeIgnoredAddress(String address) {
+        if (address != null) {
+            serverUDP.removeIgnoredAddress(address);
         }
     }
 }
