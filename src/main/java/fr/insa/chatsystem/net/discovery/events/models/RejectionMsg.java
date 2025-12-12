@@ -72,9 +72,6 @@ public final class RejectionMsg extends NetworkMsg {
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
 
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.REJECT_CONNECTION , RejectionMsg::fromJSON);
-    }
 
     public static RejectionMsg fromJSON(JSONObject json){
         try {

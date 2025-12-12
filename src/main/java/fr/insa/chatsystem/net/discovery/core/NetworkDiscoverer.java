@@ -18,6 +18,8 @@ import java.util.logging.Logger;
  */
 public class NetworkDiscoverer{
 
+    public final int DISCOVERY_PORT = 8888;
+
     private final DiscoveryContext cxt;
 
     /**
@@ -26,7 +28,7 @@ public class NetworkDiscoverer{
      * @param hostUser is the client user which stores the information relative to the client.
      */
     public NetworkDiscoverer(User hostUser){
-        this.cxt = DiscoveryConfig.createDiscoveryContext(new InterfaceUDP<NetworkMsgType>(555) {
+        this.cxt = DiscoveryConfig.createDiscoveryContext(new InterfaceUDP<NetworkMsgType>(DISCOVERY_PORT) {
             @Override
             public void onMsgReceived(DatagramPacket msg) {
                 String strMsg = new String(msg.getData(), 0, msg.getLength());
@@ -41,6 +43,8 @@ public class NetworkDiscoverer{
         }, hostUser, null);
 
         DiscoveryView.initialize(cxt);
+        // add filter to ignore own message.
+        cxt.getTransportService().addIgnoredAddress(cxt.getHostUser().getAddress().getHostAddress());
         cxt.getTransportService().start();
     }
 
@@ -57,7 +61,7 @@ public class NetworkDiscoverer{
                     cxt.getHostUser().getID(),
                     pseudo,
                     null,
-                    0,
+                    DISCOVERY_PORT,
                     cxt.getHostUser().getAddress(),
                     cxt.getHostUser().getPort()
             );
@@ -69,7 +73,7 @@ public class NetworkDiscoverer{
             /*
              *  WAITING THE RESPONSE
              */
-            long timeoutMS = 500;
+            long timeoutMS = 5000;
             long start = System.currentTimeMillis();
             long counter = 0;
             while(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE && System.currentTimeMillis()-start <= timeoutMS){
@@ -144,7 +148,7 @@ public class NetworkDiscoverer{
                     cxt.getHostUser().getID(),
                     pseudo,
                     null,
-                    0,
+                    DISCOVERY_PORT,
                     cxt.getHostUser().getAddress(),
                     cxt.getHostUser().getPort()
             );

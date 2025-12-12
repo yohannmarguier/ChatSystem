@@ -71,7 +71,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
                         cxt.getHostUser().getAddress(),
                         cxt.getHostUser().getPort()
                 );
-                contactList.changePseudo(owner, requestedPseudo);
+                contactList.changePseudo(getOwner(), requestedPseudo);
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Accepts new Pseudo from %s "+ownerAddress.getHostAddress()+":"+ getOwnerPort());
             }else{
@@ -91,10 +91,6 @@ public final class PseudoRequestMsg extends NetworkMsg {
     }
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
-
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.REQUEST_PSEUDO, PseudoRequestMsg::fromJSON);
-    }
 
     public static PseudoRequestMsg fromJSON(JSONObject json){
         try {

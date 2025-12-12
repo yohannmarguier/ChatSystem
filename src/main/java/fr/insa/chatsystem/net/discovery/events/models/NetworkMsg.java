@@ -7,58 +7,78 @@ import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import java.net.InetAddress;
 
 /**
- * Represents the Messages of The NetworkDiscovery. It provides the interface to :
- *  -create a new Message and its action/command.
- *  -create a
+ * Base class for all discovery messages exchanged by the {@code NetworkDiscoverer}.
+ * <p>
+ * Each concrete {@code NetworkMsg}:
+ * <ul>
+ *     <li>encapsulates the payload of a discovery message,</li>
+ *     <li>serializes its content into the underlying JSON structure,</li>
+ *     <li>and defines the command to execute upon reception via {@link #handle(DiscoveryContext)}.</li>
+ * </ul>
  */
-public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType> permits AcceptanceMsg, ConnectionInitMsg, DisconnectionMsg, InvalidPseudoMsg, PseudoRequestMsg, RejectionMsg, ValidPseudoMsg
-
-{
+public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType>
+        permits AcceptanceMsg, ConnectionInitMsg, DisconnectionMsg,
+        InvalidPseudoMsg, PseudoRequestMsg, RejectionMsg, ValidPseudoMsg {
 
     /**
-     * owner indicates the id of the User who created and sent the NetworkMsg
+     * Identifier of the user who created and sent this discovery message.
      */
-    protected int owner;
+    private final int owner;
 
     /**
-     * Instantiates a NetworkMsg owned by owner of type.
+     * Creates a new discovery message of the given type.
      *
-     * @param owner is the id of the user who owns the message.
-     * @param type is the NetworkMsgType of the message.
-     * @param targetAddress is the InetAddress of the target.
-     * @param targetPort is the port on which the message will be sent.
-     * @param ownerAddress is the InetAddress to join the owner of the message.
-     * @param ownerPort is the port to join the owner of the message.
+     * @param owner         id of the user who owns (emits) this message
+     * @param type          logical type of the discovery message
+     * @param targetAddress IP address of the target host
+     * @param targetPort    UDP port on which the message will be sent
+     * @param ownerAddress  IP address to reach the message owner
+     * @param ownerPort     UDP port to reach the message owner
      */
-    public NetworkMsg(int owner, NetworkMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    protected NetworkMsg(
+            int owner,
+            NetworkMsgType type,
+            InetAddress targetAddress,
+            int targetPort,
+            InetAddress ownerAddress,
+            int ownerPort
+    ) {
         super(type, targetAddress, targetPort, ownerAddress, ownerPort);
         this.owner = owner;
         json.put("owner", owner);
     }
 
-    /*------------------------------GETTER&SETTERS--------------------------------*/
+    /*------------------------------GETTER--------------------------------*/
 
     /**
-     * Returns the id of the User in the network who creates and potentially sent the NetworkMsg.
+     * Returns the identifier of the user who created this message.
      *
-     * @return the owner of the NetworkMsg.
+     * @return the owner id.
      */
     public int getOwner() {
         return owner;
     }
 
-    /*---------------------------------ABSTRACT-METHODS-------------------------------------------------*/
-
-    protected abstract void fillJson();
+    /*---------------------------SERIALIZATION----------------------------*/
 
     /**
-     * Handles the message drawbacks when receiving it. Therefore, this methods must only call at the receiving of it.
+     * Serializes subclass-specific fields into the JSON representation.
+     * <p>
+     * The {@code "owner"} field is already added by {@code NetworkMsg}.
+     * Implementations must not remove or override this key.
+     */
+    protected abstract void fillJson();
+
+    /*------------------------------BEHAVIOUR-----------------------------*/
+
+    /**
+     * Executes the logic associated with this message when it is received.
+     * <p>
+     * This method must only be called by the discovery transport layer
+     * when a valid message has just been received.
      *
-     * @param cxt is the context of the NetworkDiscovery package. It provides the elements the message command
-     *            requires.
+     * @param cxt discovery context providing the services required
+     *            to process this message.
      */
     public abstract void handle(DiscoveryContext cxt);
-
-
-
 }

@@ -60,10 +60,6 @@ public final class InvalidPseudoMsg extends NetworkMsg {
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
 
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.INVALID_PSEUDO, ValidPseudoMsg::fromJSON);
-    }
-
     public static InvalidPseudoMsg fromJSON(JSONObject json){
         try {
             if(!json.getString("type").equals(NetworkMsgType.INVALID_PSEUDO.getLabel())){

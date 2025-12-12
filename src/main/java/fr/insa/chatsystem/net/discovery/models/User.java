@@ -129,8 +129,8 @@ public class User implements JSONSerializable {
         JSONObject json = new JSONObject();
         json.put("id",this.nID);
         json.put("pseudo",userPseudo);
-        json.put("address",address.getHostAddress());
-        json.put("port",port);
+        json.put("ownerAddress",address.getHostAddress());
+        json.put("ownerPort",port);
         return json;
     }
 

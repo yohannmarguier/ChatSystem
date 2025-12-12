@@ -33,6 +33,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
     public ConnectionInitMsg(int owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INIT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.requestedPseudo = requestedPseudo;
+        fillJson();
     }
 
     /**
@@ -100,9 +101,6 @@ public final class ConnectionInitMsg extends NetworkMsg {
 
     /*--------------------------------------JSON-Factory-----------------------------------------*/
 
-    static {
-        NetworkMsgRegistry.register(NetworkMsgType.INIT_CONNECTION, ConnectionInitMsg::fromJSON);
-    }
 
     public static ConnectionInitMsg fromJSON(JSONObject json){
         try {
@@ -111,13 +109,13 @@ public final class ConnectionInitMsg extends NetworkMsg {
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with ConnectionMsg");
             }
             int owner = json.getInt("owner");
-            String requestedPseudo = json.getString("pseudo");
-            String targetAddress = json.getString("targetAddress");
+            String requestedPseudo = json.getString("requestedPseudo");
+            InetAddress targetAddress = null; // this is convention for broadcast msg;
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
             int ownerPort = json.getInt("ownerPort");
             try{
-                return new ConnectionInitMsg(owner, requestedPseudo, InetAddress.getByName(targetAddress), targetPort, InetAddress.getByName(ownerAddress), ownerPort);
+                return new ConnectionInitMsg(owner, requestedPseudo, targetAddress, targetPort, InetAddress.getByName(ownerAddress), ownerPort);
             }catch (UnknownHostException e){
                 throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
             }
