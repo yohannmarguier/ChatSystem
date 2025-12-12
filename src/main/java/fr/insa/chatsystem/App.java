@@ -24,7 +24,8 @@ public class App
             System.exit(1);
         }
 
-        App.printAddresses();
+        //App.printAddresses();
+        System.out.println("Own Address :" + getOwnAddress());
 
         System.out.println( "\nChatSystem Starting\n" );
         int id = Integer.parseInt(args[0]);
@@ -39,7 +40,8 @@ public class App
         pseudonym = scanner.nextLine();
         User hostUser;
         try {
-            hostUser = new User(id , pseudonym, User.Type.host, InetAddress.getByName("127.0.0.1"), 555);
+
+            hostUser = new User(id , pseudonym, User.Type.host, InetAddress.getByName(getOwnAddress()), 8888);
         } catch (UnknownHostException e) {
             throw new RuntimeException(e);
         }
@@ -91,7 +93,7 @@ public class App
         }
     }
 
-     public static void printAddresses(){
+    public static void printAddresses(){
         try{
             Enumeration en = NetworkInterface.getNetworkInterfaces();
             while(en.hasMoreElements()){
@@ -109,5 +111,27 @@ public class App
         }catch (SocketException e){
             e.printStackTrace();
         }
+    }
+
+    public static String getOwnAddress(){
+        try{
+            Enumeration en = NetworkInterface.getNetworkInterfaces();
+            while(en.hasMoreElements()){
+                NetworkInterface ni=(NetworkInterface) en.nextElement();
+                Enumeration ee = ni.getInetAddresses();
+                for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
+                    String str = ia.getHostAddress();
+
+                    // only addresses like xxx.xxx.xxx.xxx
+                    if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
+                        return str;
+                    }
+                }
+            }
+        }catch (SocketException e){
+            e.printStackTrace();
+            return "";
+        }
+        return "";
     }
 }

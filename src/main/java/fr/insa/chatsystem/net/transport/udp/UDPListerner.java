@@ -2,16 +2,26 @@ package fr.insa.chatsystem.net.transport.udp;
 
 import java.net.DatagramPacket;
 
+/**
+ * Listener interface for UDP events.
+ * <p>
+ * Implementations can be registered to the {@link UDPEventManager}
+ * to be notified when datagrams are sent or received.
+ */
 public interface UDPListerner {
 
     /**
-     * Handles when UDP service receive a message.
+     * Callback invoked when the UDP service receives a datagram.
+     *
+     * @param msg received {@link DatagramPacket}
      */
-    public void onMsgReceived(DatagramPacket msg);
+    void onMsgReceived(DatagramPacket msg);
 
     /**
-     * Handles when UDP service send a message.
+     * Callback invoked when the UDP service sends a datagram.
+     *
+     * @param msg sent {@link DatagramPacket}
      */
-    public void onMsgSent(DatagramPacket msg);
+    void onMsgSent(DatagramPacket msg);
 
 }
