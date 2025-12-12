@@ -59,12 +59,12 @@ public final class DisconnectionMsg extends NetworkMsg {
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with DisconnectionMsg");
             }
             int owner = json.getInt("owner");
-            String targetAddress = json.getString("targetAddress");
+            InetAddress targetAddress = null; // this is the convention for broadcast message
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
             int ownerPort = json.getInt("ownerPort");
             try{
-                return new DisconnectionMsg(owner, InetAddress.getByName(targetAddress), targetPort, InetAddress.getByName(ownerAddress), ownerPort);
+                return new DisconnectionMsg(owner, targetAddress, targetPort, InetAddress.getByName(ownerAddress), ownerPort);
             }catch (UnknownHostException e){
                 throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
             }
