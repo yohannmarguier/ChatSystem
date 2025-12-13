@@ -67,7 +67,7 @@ public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType>
      * The {@code "owner"} field is already added by {@code NetworkMsg}.
      * Implementations must not remove or override this key.
      */
-    protected abstract void fillJson();
+    protected abstract void updateJSON();
 
     /*------------------------------BEHAVIOUR-----------------------------*/
 

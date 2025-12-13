@@ -26,11 +26,12 @@ public final class DisconnectionMsg extends NetworkMsg {
      */
     public DisconnectionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INIT_DISCONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
+        updateJSON();
     }
 
-
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
+        //nothing to update
     }
 
     /**

@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.PseudoAlreadyExistsException;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -32,7 +33,7 @@ public final class InvalidPseudoMsg extends NetworkMsg {
     public InvalidPseudoMsg(int owner, String pseudo, InetAddress targetAddress, int targetPort,InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INVALID_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
         this.pseudo = pseudo;
-        fillJson();
+        updateJSON();
     }
 
     /**
@@ -44,8 +45,9 @@ public final class InvalidPseudoMsg extends NetworkMsg {
         return pseudo;
     }
 
+
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
         json.put("pseudo", pseudo);
     }
 

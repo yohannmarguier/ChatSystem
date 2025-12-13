@@ -1,139 +1,309 @@
 package fr.insa.chatsystem;
 
-import java.io.IOException;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.net.SocketException;
-import java.net.UnknownHostException;
-import java.util.Collections;
-import java.util.Enumeration;
-import java.util.Scanner;
-
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-public class App
-{
-    public static int PORT = 8888;
+import java.net.*;
+import java.util.*;
 
-    public static void main(String[] args)
-    {
-        if(args.length < 1) {
-            System.err.println("Usage: java App <IP> <port>");
+/**
+ * CLI entry point for ChatSystem.
+ *
+ * Responsibilities:
+ *  - Parse CLI arguments (id + optional port)
+ *  - Pick a local IPv4 address to bind/announce the host
+ *  - Connect to the discovery network with a pseudonym
+ *  - Run a tiny command loop (quit/np/ls/status/help)
+ *
+ * Note: this class is intentionally "glue code" (orchestration), not business logic.
+ */
+public final class App {
+
+    /** Logger used mainly for error reporting in utilities (network enumeration, shutdown, etc.). */
+    private static final Logger LOG = LogManager.getLogger(App.class);
+
+    /** Default UDP port used by the application if none is provided in CLI args. */
+    private static final int DEFAULT_PORT = 8888;
+
+    /** Utility class: no instances. */
+    private App() { /* no instance */ }
+
+    /**
+     * Program entry point.
+     *
+     * Flow:
+     *  1) Parse CLI arguments (id + optional port)
+     *  2) Discover a local IPv4 address (non-loopback)
+     *  3) Create the host User + NetworkDiscoverer
+     *  4) Ask for a pseudonym and connect
+     *  5) Run command loop until quit
+     */
+    public static void main(String[] args) {
+        // Parse command-line configuration (strict and explicit).
+        CliConfig cfg = CliConfig.parseOrExit(args);
+
+        // Find a usable local IPv4 address (needed to identify this host in the network).
+        InetAddress localIp = findLocalIpv4()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No suitable IPv4 address found (non-loopback)."));
+
+        System.out.println("Own Address: " + localIp.getHostAddress());
+        System.out.println("\nChatSystem Starting\n");
+
+        // Build host representation (pseudo is resolved later by promptAndConnect()).
+        User hostUser = new User(cfg.id(), "Guest", User.Type.HOST, localIp, cfg.port());
+
+        // Discovery facade: handles join/change pseudo/disconnect + events/state.
+        NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser, LOG);
+
+        // Ensure we disconnect cleanly even on Ctrl+C / JVM shutdown.
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(() -> safeDisconnect(discoverer), "shutdown-disconnect")
+        );
+
+        // Console input loop (Scanner is closed automatically).
+        try (Scanner scanner = new Scanner(System.in)) {
+            // Keep asking until a unique and valid pseudo is accepted by the network.
+            String pseudonym = promptAndConnect(scanner, discoverer);
+
+            // Interactive command loop.
+            commandLoop(scanner, discoverer, pseudonym);
+        }
+    }
+
+    /**
+     * Prompts the user for a pseudonym and tries to connect to the network.
+     * Repeats until the pseudonym is non-empty and accepted by the discovery service.
+     *
+     * @return the accepted pseudonym (guaranteed to be non-blank)
+     */
+    private static String promptAndConnect(Scanner scanner, NetworkDiscoverer discoverer) {
+        while (true) {
+            System.out.println("---------------------------------------------------------------------------");
+            System.out.print("Enter a pseudonym: ");
+
+            // trim() avoids treating "   " as a pseudo.
+            String pseudo = scanner.nextLine().trim();
+
+            // Reject empty pseudo early (avoid network requests for obviously invalid input).
+            if (pseudo.isBlank()) {
+                System.out.println("Pseudonym cannot be empty.");
+                continue;
+            }
+
+            // connectAs() returns false if pseudo is already used or rejected by the protocol.
+            if (discoverer.connectAs(pseudo)) {
+                return pseudo;
+            }
+
+            System.out.println("Pseudo already used. Try another one.");
+        }
+    }
+
+    /**
+     * Main REPL-like loop: reads a line, parses it into tokens, and executes commands.
+     *
+     * Commands:
+     *  - quit                 : disconnect and exit
+     *  - np <new-pseudonym>   : request pseudonym change
+     *  - ls                   : print current contact list
+     *  - status               : print current discovery state
+     *  - help                 : print available commands
+     *
+     * Note: pseudonym is kept as a local prompt label and updated when np succeeds.
+     */
+    private static void commandLoop(Scanner scanner, NetworkDiscoverer discoverer, String pseudonym) {
+        boolean running = true;
+
+        while (running) {
+            // Prompt shows current pseudo (purely UI).
+            System.out.print(pseudonym + ">> ");
+
+            // Read command line and normalize spaces.
+            String line = scanner.nextLine().trim();
+            if (line.isEmpty()) continue; // ignore empty lines
+
+            // Split on one-or-more whitespace to support multiple spaces.
+            String[] parts = line.split("\\s+");
+            String cmd = parts[0];
+
+            switch (cmd) {
+                case "quit" -> {
+                    // Explicit disconnect before leaving.
+                    running = false;
+                    discoverer.disconnect();
+                }
+
+                case "np" -> {
+                    // Pseudo change requires exactly one argument.
+                    if (parts.length != 2) {
+                        System.out.println("Usage: np <new-pseudonym>");
+                        break;
+                    }
+
+                    String newPseudo = parts[1].trim();
+                    if (newPseudo.isBlank()) {
+                        System.out.println("New pseudonym cannot be empty.");
+                        break;
+                    }
+
+                    // Ask the discovery layer to negotiate pseudo change.
+                    boolean ok = discoverer.changePseudo(newPseudo);
+                    if (ok) {
+                        // Update prompt label only if accepted.
+                        pseudonym = newPseudo;
+                        System.out.println("New pseudonym accepted.");
+                    } else {
+                        System.out.println("New pseudonym not accepted.");
+                    }
+                }
+
+                case "ls" -> {
+                    // Displays known contacts. (Currently uses singleton ContactList.)
+                    ContactList.getInstance().print();
+                }
+
+                case "status" -> {
+                    // Print the current discovery state (depends on your discoverer implementation).
+                    System.out.println(discoverer.getState());
+                }
+
+                case "help" -> printHelp();
+
+                default -> System.out.println("Invalid command. Type `help`.");
+            }
+        }
+    }
+
+    /** Prints the command list for the CLI. */
+    private static void printHelp() {
+        System.out.println("""
+                Commands:
+                  help                 Show this help
+                  ls                   List contacts
+                  np <new-pseudonym>   Change your pseudonym
+                  status               Print discovery state
+                  quit                 Disconnect and exit
+                """);
+    }
+
+    /**
+     * Disconnect wrapper used by the shutdown hook.
+     * We never want the JVM shutdown to crash because of a disconnect exception.
+     */
+    private static void safeDisconnect(NetworkDiscoverer discoverer) {
+        try {
+            discoverer.disconnect();
+        } catch (Exception e) {
+            LOG.warn("Error during shutdown disconnect", e);
+        }
+    }
+
+    /**
+     * Finds a "reasonable" local IPv4 address to identify/bind this host.
+     *
+     * Selection rules:
+     *  - consider only interfaces that are up
+     *  - ignore loopback and virtual interfaces
+     *  - consider only IPv4 addresses
+     *  - prefer site-local addresses (LAN ranges like 192.168.x.x / 10.x.x.x / 172.16-31.x.x)
+     *
+     * @return Optional.empty() if none found or if interface enumeration fails
+     */
+    private static Optional<InetAddress> findLocalIpv4() {
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            if (ifaces == null) return Optional.empty();
+
+            List<InetAddress> candidates = new ArrayList<>();
+
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+
+                // Filter out interfaces that should not be used for peer discovery.
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+
+                // Gather IPv4 addresses.
+                for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        candidates.add(addr);
+                    }
+                }
+            }
+
+            // Prefer private LAN addresses first (more likely to be reachable by peers).
+            return candidates.stream()
+                    .filter(InetAddress::isSiteLocalAddress)
+                    .findFirst()
+                    .or(() -> candidates.stream().findFirst());
+
+        } catch (SocketException e) {
+            LOG.error("Failed to enumerate network interfaces", e);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Minimal strict CLI parsing.
+     *
+     * Supported usage:
+     *   java App <id> [port]
+     *
+     * Where:
+     *  - id   : integer identifier of the host user (your app-level concept)
+     *  - port : UDP port (1..65535), defaults to DEFAULT_PORT
+     *
+     * This record is intentionally small: it prevents "args[] soup" inside main().
+     */
+    private record CliConfig(int id, int port) {
+
+        /**
+         * Parses args or exits the program with a usage message.
+         *
+         * @param args raw CLI arguments
+         * @return a valid CliConfig
+         */
+        static CliConfig parseOrExit(String[] args) {
+            // Strict arity: either 1 arg (id) or 2 args (id + port).
+            if (args.length < 1 || args.length > 2) {
+                exitUsage();
+            }
+
+            int id = parseIntOrExit(args[0], "id");
+            int port = (args.length == 2) ? parsePortOrExit(args[1]) : DEFAULT_PORT;
+
+            return new CliConfig(id, port);
+        }
+
+        /** Parses and validates a UDP port or exits. */
+        private static int parsePortOrExit(String raw) {
+            int p = parseIntOrExit(raw, "port");
+            if (p <= 0 || p > 65535) {
+                System.err.println("Invalid port: " + p);
+                exitUsage();
+            }
+            return p;
+        }
+
+        /** Parses an integer or exits with a clear message. */
+        private static int parseIntOrExit(String raw, String name) {
+            try {
+                return Integer.parseInt(raw);
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid " + name + ": " + raw);
+                exitUsage();
+                return -1; // unreachable (System.exit)
+            }
+        }
+
+        /** Prints usage and stops the program (fail-fast). */
+        private static void exitUsage() {
+            System.err.println("Usage: java App <id> [port]");
+            System.err.println("Example: java App 42 8888");
             System.exit(1);
         }
-
-        //App.printAddresses();
-        System.out.println("Own Address :" + getOwnAddress());
-
-        System.out.println( "\nChatSystem Starting\n" );
-        int id = Integer.parseInt(args[0]);
-        boolean bValidPseudo = false;
-        Scanner scanner = new Scanner(System.in);
-        String pseudonym = null;
-
-        // Initialize Connection
-        // Users informations
-        System.out.println("---------------------------------------------------------------------------");
-        System.out.print("Enter a pseudonym: ");
-        pseudonym = scanner.nextLine();
-        User hostUser;
-        try {
-
-            hostUser = new User(id , pseudonym, User.Type.host, InetAddress.getByName(getOwnAddress()), 8888);
-        } catch (UnknownHostException e) {
-            throw new RuntimeException(e);
-        }
-        NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser);
-        //Runtime.getRuntime().addShutdownHook(new Thread(manager::stop));
-        bValidPseudo = discoverer.connectAs(pseudonym);
-
-        while(!bValidPseudo) {
-            // Users informations
-            System.out.println("---------------------------------------------------------------------------");
-            System.out.print("Pseudo already Used : Enter a pseudonym: ");
-            pseudonym = scanner.nextLine();
-            bValidPseudo = discoverer.connectAs(pseudonym);
-        }
-
-
-
-        boolean bRunning = true;
-        while(bRunning) {
-            System.out.print(pseudonym +">>");
-            String command =  scanner.nextLine();
-
-            String[] arguments = command.split(" ");
-            switch (arguments[0]) {
-                case "quit":
-                    bRunning = false;
-                    discoverer.disconnected();
-                    break;
-                case "np":
-                    if(arguments.length != 2) {
-                        System.err.println("Wrong number of arguments : new-pseudonym <new-pseudonym>");
-                    }
-
-                    bValidPseudo = discoverer.changePseudo(arguments[1]);
-                    if(bValidPseudo) {
-                        pseudonym = arguments[1];
-                        System.out.println("New pseudonym accepted");
-                    }else{
-                        System.out.println("New pseudonym not accepted");
-                    }
-                    break;
-                case "ls":
-                    ContactList.getInstance().print();
-                    break;
-                case "status":
-                    discoverer.getState();
-                default:
-                    System.out.println("Invalid command");
-                    break;
-            }
-        }
-    }
-
-    public static void printAddresses(){
-        try{
-            Enumeration en = NetworkInterface.getNetworkInterfaces();
-            while(en.hasMoreElements()){
-                NetworkInterface ni=(NetworkInterface) en.nextElement();
-                Enumeration ee = ni.getInetAddresses();
-                for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
-                    String str = ia.getHostAddress();
-
-                    // only addresses like xxx.xxx.xxx.xxx
-                    if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
-                        System.out.println(str);
-                    }
-                }
-            }
-        }catch (SocketException e){
-            e.printStackTrace();
-        }
-    }
-
-    public static String getOwnAddress(){
-        try{
-            Enumeration en = NetworkInterface.getNetworkInterfaces();
-            while(en.hasMoreElements()){
-                NetworkInterface ni=(NetworkInterface) en.nextElement();
-                Enumeration ee = ni.getInetAddresses();
-                for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
-                    String str = ia.getHostAddress();
-
-                    // only addresses like xxx.xxx.xxx.xxx
-                    if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
-                        return str;
-                    }
-                }
-            }
-        }catch (SocketException e){
-            e.printStackTrace();
-            return "";
-        }
-        return "";
     }
 }

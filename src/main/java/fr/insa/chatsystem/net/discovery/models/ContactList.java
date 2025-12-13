@@ -153,7 +153,7 @@ public class ContactList implements JSONSerializable {
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
         }
-        this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.peer, address, port));
+        this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.PEER, address, port));
         notifyUserAdded();
         return true;
     }
@@ -240,7 +240,7 @@ public class ContactList implements JSONSerializable {
     public void copyFromJSON(JSONObject json) throws JSONException {
         this.connectedUsersList = new HashMap<>();
         for(String key : json.keySet()){
-            this.connectedUsersList.put(key, User.createFromJSON(json.getJSONObject(key)));
+            this.connectedUsersList.put(key, User.peerFromJSON(json.getJSONObject(key)));
         }
     }
 

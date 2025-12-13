@@ -3,8 +3,8 @@ package fr.insa.chatsystem.net.discovery.events.models;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -18,7 +18,7 @@ import java.net.UnknownHostException;
 public final class ConnectionInitMsg extends NetworkMsg {
 
     /** the pseudo the User want to use in the Network */
-    protected String requestedPseudo;
+    private final String requestedPseudo;
 
     /**
      * Instantiates the ConnectionMsg.
@@ -33,7 +33,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
     public ConnectionInitMsg(int owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INIT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.requestedPseudo = requestedPseudo;
-        fillJson();
+        updateJSON();
     }
 
     /**
@@ -45,8 +45,9 @@ public final class ConnectionInitMsg extends NetworkMsg {
         return requestedPseudo;
     }
 
+
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
         json.put("requestedPseudo", requestedPseudo);
     }
 
@@ -65,11 +66,6 @@ public final class ConnectionInitMsg extends NetworkMsg {
             String pseudo = getRequestedPseudo();
 
             boolean isPseudoAvailable = contactList.addUser(id, pseudo, getOwnerAddress(),  getOwnerPort());
-            try{
-                Thread.sleep(500);
-            }catch (InterruptedException e){
-                Thread.currentThread().interrupt();
-            }
             if(isPseudoAvailable){
                 /* Accepts Connection */
                 AcceptanceMsg msg = new AcceptanceMsg(

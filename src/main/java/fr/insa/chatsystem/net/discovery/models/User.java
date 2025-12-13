@@ -6,147 +6,230 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.Objects;
 
-public class User implements JSONSerializable {
-
-    public enum Type{
-        host,
-        peer;
-    }
-
-    private int nID; // ensure user uniqueness over time, regardless of program executions
-    public String userPseudo; // the public pseudonym of the user in the network
-
-    public final Type type;
-
-    protected InetAddress address; // the InetAddress of the user
-    protected int port; // the port through which one can communicate with the user
-
-    /*-------------------------------------Constructors------------------------------------------------*/
-
-    private User(Type type){
-        this.type = type;
-    };
+/**
+ * Represents a participant in the discovery network.
+ *
+ * <p>A {@code User} combines:
+ * <ul>
+ *   <li>a stable identifier ({@link #getID()}) used to uniquely identify a peer,</li>
+ *   <li>a public pseudonym ({@link #getPseudo()}) displayed to other users,</li>
+ *   <li>a network endpoint ({@link #getAddress()}, {@link #getPort()}) used for communication,</li>
+ *   <li>a local role ({@link Type}) distinguishing the local host from remote peers.</li>
+ * </ul>
+ *
+ * <h2>Serialization</h2>
+ * <p>This class implements {@link JSONSerializable}. The JSON representation includes:
+ * <ul>
+ *   <li>{@code "id"}: integer user identifier</li>
+ *   <li>{@code "pseudo"}: user pseudonym</li>
+ *   <li>{@code "address"}: IPv4/IPv6 string representation</li>
+ *   <li>{@code "port"}: UDP port number</li>
+ * </ul>
+ *
+ * <p>The {@link Type} is intentionally not serialized by default because it is a local concern:
+ * the same remote user is always a {@link Type#PEER} from our perspective, while our local user
+ * is {@link Type#HOST}. If you want to serialize the type, you can add it to {@link #toJSON()}.
+ *
+ * <h2>Equality</h2>
+ * <p>{@link #equals(Object)} and {@link #hashCode()} are based on {@code id} only. This assumes
+ * {@code id} is globally stable and unique in your network model.</p>
+ */
+public final class User implements JSONSerializable {
 
     /**
-     * Instantiates a new User which can be the HostUser, the User which stores the information about
-     * the user which has starts the program, or it can be a PeerUser, which stores the information about
-     * another user connected to the network.
+     * Local role of the user.
+     * <ul>
+     *   <li>{@link #HOST}: the user representing the local machine running the program</li>
+     *   <li>{@link #PEER}: a remote user discovered on the network</li>
+     * </ul>
+     */
+    public enum Type {
+        HOST,
+        PEER
+    }
+
+    /** JSON key for the user identifier. */
+    private static final String K_ID = "id";
+    /** JSON key for the user pseudonym. */
+    private static final String K_PSEUDO = "pseudo";
+    /** JSON key for the user IP address. */
+    private static final String K_ADDRESS = "address";
+    /** JSON key for the user UDP port. */
+    private static final String K_PORT = "port";
+    // Optional if you want to serialize it:
+    // private static final String K_TYPE = "type";
+
+    /** Stable identifier (expected to be unique in your network model). */
+    private final int id;
+
+    /** Local classification (host vs peer). Not serialized by default. */
+    private final Type type;
+
+    /** Public pseudonym displayed to other peers (mutable via {@link #setPseudo(String)}). */
+    private String pseudo;
+
+    /** Network endpoint address of this user. */
+    private final InetAddress address;
+
+    /** Network endpoint port of this user (1..65535). */
+    private final int port;
+
+    /**
+     * Creates a new {@code User}.
      *
-     * @param id the identifier ensuring user uniqueness over time, regardless of program executions
-     * @param pseudo the public pseudonym of the user in the network
-     * @param type is the type of User to instantiate, a Type.host for the user of The machine running the program
-     *             and a Type.peer for the remote users (peers)
-     * @param address the InetAddress of the user
-     * @param port the port through which one can communicate with the user
+     * @param id unique user identifier (must be stable for correct {@link #equals(Object)} behavior)
+     * @param pseudo public pseudonym (non-null, non-blank)
+     * @param type local role of this user (non-null)
+     * @param address network address of this user (non-null)
+     * @param port UDP port of this user (1..65535)
+     * @throws NullPointerException if {@code type}, {@code address} or {@code pseudo} is null
+     * @throws IllegalArgumentException if {@code pseudo} is blank or {@code port} is out of range
      */
-    public User(int id, String pseudo, Type type, InetAddress address, int port){
-        this.nID = id;
-        this.userPseudo = pseudo;
-        this.type = type;
-
-        this.address = address;
-        this.port = port;
-    }
-
-    /*----------------------------------------------Methods------------------------------------------------------*/
-
-
-    public static User createFromJSON(JSONObject json) throws JSONException {
-        User user = new User(Type.peer);
-        user.copyFromJSON(json);
-        return user;
+    public User(int id, String pseudo, Type type, InetAddress address, int port) {
+        this.id = id;
+        this.pseudo = requireNonBlank(pseudo, "pseudo");
+        this.type = Objects.requireNonNull(type, "type");
+        this.address = Objects.requireNonNull(address, "address");
+        this.port = validatePort(port);
     }
 
     /**
-     * Modifies the pseudonym of the user;
+     * Builds a {@link Type#PEER} {@code User} instance from JSON.
      *
-     * @param pseudo
-     */
-    public void setPseudo(String pseudo){
-        userPseudo = pseudo;
-    }
-
-    /**
-     * Returns nID, the identifier ensuring user uniqueness over time, regardless of program executions.
-     */
-    public int getID(){
-        return this.nID;
-    }
-
-    /**
-     * Returns the pseudonym of the User.
+     * <p>This factory intentionally creates a {@link Type#PEER} because the JSON represents a remote user
+     * from the local machine point of view.</p>
      *
-     * @return userPseudo
+     * @param json JSON object containing at least {@code id}, {@code pseudo}, {@code address}, {@code port}
+     * @return a new {@code User} instance with {@link Type#PEER}
+     * @throws JSONException if a required field is missing, has the wrong type, or the address is invalid
      */
-    public String getPseudo(){
-        return userPseudo;
+    public static User peerFromJSON(JSONObject json) throws JSONException {
+        int id = json.getInt(K_ID);
+        String pseudo = json.getString(K_PSEUDO);
+        int port = json.getInt(K_PORT);
+
+        InetAddress addr;
+        try {
+            addr = InetAddress.getByName(json.getString(K_ADDRESS));
+        } catch (UnknownHostException e) {
+            throw new JSONException("Unknown host: " + e.getMessage());
+        }
+
+        return new User(id, pseudo, Type.PEER, addr, port);
+    }
+
+    /** @return the stable identifier of this user. */
+    public int getID() { return id; }
+
+    /** @return the current pseudonym of this user. */
+    public String getPseudo() { return pseudo; }
+
+    /** @return the local role of this user (HOST or PEER). */
+    public Type getType() { return type; }
+
+    /** @return the network address of this user. */
+    public InetAddress getAddress() { return address; }
+
+    /** @return the network port of this user. */
+    public int getPort() { return port; }
+
+    /**
+     * Updates the pseudonym of this user.
+     *
+     * <p>This is typically used when the protocol accepts a pseudo change request ("np").</p>
+     *
+     * @param pseudo new pseudonym (non-null, non-blank)
+     * @throws NullPointerException if {@code pseudo} is null
+     * @throws IllegalArgumentException if {@code pseudo} is blank
+     */
+    public void setPseudo(String pseudo) {
+        this.pseudo = requireNonBlank(pseudo, "pseudo");
     }
 
     /**
-     * Return if the user is the host or a peer.
+     * Serializes this user to JSON.
      *
-     * @return the type of the user.
+     * @return a {@link JSONObject} containing the user's id, pseudonym, address and port
      */
-    public Type getType() {
-        return type;
-    }
-
-    /**
-     * Returns the port to join the user.
-     *
-     * @return the user port.
-     */
-    public int getPort() {
-        return port;
-    }
-
-    /**
-     * Returns the address to join the user.
-     *
-     * @return the InetAddress of the user.
-     */
-    public InetAddress getAddress(){
-        return address;
-    }
-
-    /**
-     * Returns a string which represent the instance of User, according to the convention :
-     * [&id=nID&pseudo=userPseudo&address=address&port=port]
-     * it does not contain the type of the user.
-     *
-     * @return a string representing the instance of User
-     */
-    @Override
-    public String toString() {
-        return "[&id=" + nID + "&pseudo=" + userPseudo + "&address=" + address.getHostAddress() + "&port=" + port + "]";
-    }
-
-    /*-------------------------------------JSONSerializable-Methods-----------------------------*/
-
     @Override
     public JSONObject toJSON() {
-        JSONObject json = new JSONObject();
-        json.put("id",this.nID);
-        json.put("pseudo",userPseudo);
-        json.put("ownerAddress",address.getHostAddress());
-        json.put("ownerPort",port);
-        return json;
+        return new JSONObject()
+                .put(K_ID, id)
+                .put(K_PSEUDO, pseudo)
+                .put(K_ADDRESS, address.getHostAddress())
+                .put(K_PORT, port);
+        // If you want to serialize it:
+        // .put(K_TYPE, type.name().toLowerCase());
     }
 
+    /** @return compact JSON string representation of {@link #toJSON()}. */
     @Override
     public String toJSONString() {
         return toJSON().toString();
     }
 
-    public void copyFromJSON(JSONObject json) throws JSONException {
-        this.nID = json.getInt("id");
-        this.userPseudo = json.getString("pseudo");
-        this.port = json.getInt("ownerPort");
-        try{
-            this.address = InetAddress.getByName(json.getString("ownerAddress"));
-        }catch(UnknownHostException e){
-            throw new JSONException("Unknown host: " + e.getMessage());
+    /**
+     * Returns a debug-friendly string representation.
+     *
+     * @return a string including id, pseudo, address, port and type
+     */
+    @Override
+    public String toString() {
+        return "User{id=" + id +
+                ", pseudo='" + pseudo + '\'' +
+                ", address=" + address.getHostAddress() +
+                ", port=" + port +
+                ", type=" + type +
+                '}';
+    }
+
+    /**
+     * Equality is based solely on {@code id}.
+     *
+     * @param o other object
+     * @return true if the other object is a {@code User} with the same id
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof User other)) return false;
+        return id == other.id;
+    }
+
+    /** @return hash code derived from {@code id}. */
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
+    }
+
+    /**
+     * Validates a UDP port number.
+     *
+     * @param port port to validate
+     * @return the port if valid
+     * @throws IllegalArgumentException if port is not in range 1..65535
+     */
+    private static int validatePort(int port) {
+        if (port <= 0 || port > 65535) {
+            throw new IllegalArgumentException("Invalid port: " + port);
         }
+        return port;
+    }
+
+    /**
+     * Ensures a string is non-null and non-blank.
+     *
+     * @param s input string
+     * @param name field name used for error messages
+     * @return the same string if valid
+     * @throws NullPointerException if {@code s} is null
+     * @throws IllegalArgumentException if {@code s} is blank
+     */
+    private static String requireNonBlank(String s, String name) {
+        Objects.requireNonNull(s, name);
+        if (s.isBlank()) throw new IllegalArgumentException(name + " cannot be blank");
+        return s;
     }
 }

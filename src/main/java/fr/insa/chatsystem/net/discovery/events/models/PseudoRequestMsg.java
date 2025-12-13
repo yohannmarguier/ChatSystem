@@ -6,6 +6,7 @@ import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -32,7 +33,17 @@ public final class PseudoRequestMsg extends NetworkMsg {
     public PseudoRequestMsg(int owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.REQUEST_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
         this.requestedPseudo =  requestedPseudo;
-        fillJson();
+        updateJSON();
+    }
+
+    /**
+     * Writes message-specific fields into the base JSON payload.
+     * Called by constructors to ensure the message is ready to be sent/serialized.
+     * It is called by the constructor of the super class {@link DatagramMsg <T>}
+     */
+    @Override
+    protected void updateJSON() {
+        json.put("requestedPseudo", requestedPseudo);
     }
 
     /**
@@ -42,12 +53,6 @@ public final class PseudoRequestMsg extends NetworkMsg {
      */
     public String getRequestedPseudo(){
         return requestedPseudo;
-    }
-
-
-    @Override
-    protected void fillJson() {
-        json.put("pseudo", requestedPseudo);
     }
 
     @Override
@@ -99,7 +104,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with PseudoRequestMsg");
             }
             int owner = json.getInt("owner");
-            String requestedPseudo = json.getString("pseudo");
+            String requestedPseudo = json.getString("requestedPseudo");
             InetAddress targetAddress = null; // This is the convention for broadcasting msg.
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");

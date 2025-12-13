@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.PseudoAlreadyExistsException;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -36,7 +37,7 @@ public final class RejectionMsg extends NetworkMsg {
         super(owner, NetworkMsgType.REJECT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.pseudo = pseudo;
         this.reason = reason;
-        fillJson();
+        updateJSON();
     }
 
     /**
@@ -56,8 +57,13 @@ public final class RejectionMsg extends NetworkMsg {
         return reason;
     }
 
+    /**
+     * Writes message-specific fields into the base JSON payload.
+     * Called by constructors to ensure the message is ready to be sent/serialized.
+     * It is called by the constructor of the super class {@link DatagramMsg <T>}
+     */
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
         json.put("pseudo", pseudo);
         json.put("reason", reason);
     }

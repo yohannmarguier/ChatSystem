@@ -84,6 +84,10 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
 
         // Build JSON representation
         this.json = new JSONObject();
+        fillJSON();
+    }
+
+    private void fillJSON(){
         json.put("type", type.getLabel());
 
         if (broadcast) {

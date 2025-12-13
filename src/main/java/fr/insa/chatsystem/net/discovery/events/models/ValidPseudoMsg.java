@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.transport.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -33,7 +34,7 @@ public final class ValidPseudoMsg extends NetworkMsg {
     public ValidPseudoMsg(int owner, String pseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
        super(owner, NetworkMsgType.VALID_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
        this.pseudo = pseudo;
-       fillJson();
+       updateJSON();
     }
 
     /**
@@ -45,8 +46,13 @@ public final class ValidPseudoMsg extends NetworkMsg {
         return pseudo;
     }
 
+    /**
+     * Writes message-specific fields into the base JSON payload.
+     * Called by constructors to ensure the message is ready to be sent/serialized.
+     * It is called by the constructor of the super class {@link DatagramMsg <T>}
+     */
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
         json.put("pseudo", pseudo);
     }
 

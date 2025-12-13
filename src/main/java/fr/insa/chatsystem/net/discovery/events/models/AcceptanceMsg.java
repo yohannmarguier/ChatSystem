@@ -3,7 +3,6 @@ package fr.insa.chatsystem.net.discovery.events.models;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -12,90 +11,174 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 
 /**
- * Represents the NetworkMsg for accepting a connection request from a new user.
+ * Acceptance message sent by a peer to confirm a connection request.
+ *
+ * <p>This message transports a snapshot of the current {@link ContactList} so the requester
+ * can synchronize its local view immediately after the handshake.</p>
+ *
+ * <p><b>Expected lifecycle:</b> built by the acceptor and handled by the requester when it
+ * is waiting for a connection response.</p>
+ * <p><b>Handling contract:</b> the requester should only apply this message while it is
+ *  * in {@link DiscoveryState#WAITING_CONNECTION_RESPONSE}. Otherwise, it is ignored.</p>
  */
 public final class AcceptanceMsg extends NetworkMsg {
 
-    /** contactList stores the Contacts in the Network to send it to the new user who has requested the connection. */
+    /**
+     * Contact list snapshot carried by this message, serialized as JSON.
+     *
+     * <p>{@link JSONObject} is mutable, so this field must not be exposed directly.
+     * {@link #getContactList()} returns a defensive copy.</p>
+     */
     private final JSONObject contactListJSON;
+
     /**
-     * Instantiates the AcceptanceMsg.
+     * Builds an acceptance message with the current global {@link ContactList} snapshot.
      *
-     * @param owner is the id of the user who has originally created the AcceptanceMsg.
-     * @param targetAddress is the InetAddress of the target.
-     * @param targetPort is the port on which the message will be sent.
-     * @param ownerAddress is the InetAddress to join the owner of the message.
-     * @param ownerPort is the port to join the owner of the message.
+     * @param owner         id of the peer emitting the acceptance.
+     * @param targetAddress destination IP of the requester (receiver of this message).
+     * @param targetPort    destination port of the requester.
+     * @param ownerAddress  address to reach the accepting peer afterward.
+     * @param ownerPort     port to reach the accepting peer afterward.
      */
-    public AcceptanceMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
-        super(owner, NetworkMsgType.ACCEPT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
+    public AcceptanceMsg(int owner,
+                         InetAddress targetAddress, int targetPort,
+                         InetAddress ownerAddress, int ownerPort) {
+        super(owner,
+                NetworkMsgType.ACCEPT_CONNECTION,
+                targetAddress, validatePort(targetPort, "targetPort"),
+                ownerAddress, validatePort(ownerPort, "ownerPort"));
+
+        // Snapshot taken at construction time (sender side).
         this.contactListJSON = ContactList.getInstance().toJSON();
-        fillJson();
-    }
 
-    private AcceptanceMsg(int owner, JSONObject contactListJSON, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
-        super(owner, NetworkMsgType.ACCEPT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
-        this.contactListJSON = contactListJSON;
-        fillJson();
+        // Populates the underlying JSON payload of the base message.
+        updateJSON();
     }
 
     /**
-     * Returns the contactList shared by the AcceptanceMsg.
-     *
-     * @return the contactList shared by the message.
+     * Internal constructor used by the JSON factory.
+     * <p>It preserves the exact payload received over the network.</p>
      */
-    public JSONObject getContactList(){
-        return contactListJSON;
+    private AcceptanceMsg(int owner,
+                          JSONObject contactListJSON,
+                          InetAddress targetAddress, int targetPort,
+                          InetAddress ownerAddress, int ownerPort) {
+        super(owner,
+                NetworkMsgType.ACCEPT_CONNECTION,
+                targetAddress, validatePort(targetPort, "targetPort"),
+                ownerAddress, validatePort(ownerPort, "ownerPort"));
+
+        this.contactListJSON = contactListJSON;
+        updateJSON();
+    }
+
+    /**
+     * Returns the contact list payload carried by this message.
+     *
+     * <p>A defensive copy is returned to prevent external mutation of the message content.</p>
+     *
+     * @return a deep copy (string round-trip) of the stored {@link JSONObject}.
+     */
+    public JSONObject getContactList() {
+        return new JSONObject(contactListJSON.toString());
     }
 
     @Override
-    protected void fillJson() {
+    protected void updateJSON() {
         json.put("contactList", contactListJSON);
     }
 
     /**
-     * Copies the received ContactList in those of the DiscoveryContext. Then the client become 'connected' in the
-     * DiscoveryContext.
+     * Applies the command semantics of this message.
      *
-     * @param cxt is the context of the NetworkDiscovery package. It provides the elements the message command
-     *            requires.
+     * <p>If the local peer is currently waiting for a connection response, this method:</p>
+     * <ul>
+     *   <li>logs the acceptance</li>
+     *   <li>updates the context's {@link ContactList} using the received snapshot</li>
+     *   <li>moves the discovery state to {@link DiscoveryState#ACCEPTANCE_RECEIVED}</li>
+     *   <li>notifies the discovery event manager</li>
+     * </ul>
+     *
+     * <p>If the state does not match, the message is ignored (defensive behavior).</p>
+     *
+     * @param cxt discovery context providing shared services (logger, contact list, event manager, state).
      */
     @Override
     public void handle(DiscoveryContext cxt) {
-        if(cxt.getDiscoveryState() == DiscoveryState.WAITING_CONNECTION_RESPONSE){
-            System.out.println("[---PEERS--] Connection accepted by "+getOwnerAddress().getHostAddress());
-            ContactList.getInstance().copyFromJSON(getContactList());
-            cxt.setDiscoveryState(DiscoveryState.ACCEPTANCE_RECEIVED);
-            cxt.getEventManager().notify(this);
+        // Ignore messages that arrive in an unexpected state.
+        if (cxt.getDiscoveryState() != DiscoveryState.WAITING_CONNECTION_RESPONSE) {
+            return;
         }
+
+        // Domain code should not write to stdout: use the context logger.
+        cxt.getLogger().info("[---PEERS--] Connection accepted by " + getOwnerAddress().getHostAddress());
+
+        // Avoid singletons in handlers: shared state should come from the context.
+        cxt.getContactList().copyFromJSON(getContactList());
+
+        // Update state then emit the event.
+        cxt.setDiscoveryState(DiscoveryState.ACCEPTANCE_RECEIVED);
+        cxt.getEventManager().notify(this);
     }
 
-    /*--------------------------------------JSON-Factory-----------------------------------------*/
+    /*-------------------------------------- JSON factory --------------------------------------*/
+
 
     /**
-     * Returns an AcceptanceMsg
-     * @param json
-     * @return
+     * Builds an {@link AcceptanceMsg} from its JSON representation.
+     *
+     * <p>Expected attributes:
+     * type, owner, contactList, targetAddress, targetPort, ownerAddress, ownerPort.</p>
+     *
+     * @param json JSON payload to parse.
+     * @return a fully constructed {@link AcceptanceMsg}.
+     * @throws IllegalArgumentException if JSON is malformed, has wrong type, invalid ports, or invalid addresses.
      */
-    public static AcceptanceMsg fromJSON(JSONObject json){
+    public static AcceptanceMsg fromJSON(JSONObject json) {
         try {
-            if(!json.getString("type").equals(NetworkMsgType.ACCEPT_CONNECTION.getLabel())){
-                // the json do not correspond to a ConnectionMsg
-                throw new IllegalArgumentException("Invalid JSON : the json type do not match with AcceptanceMsg");
+            // More robust than getString: avoids JSONException if "type" is missing.
+            String type = json.optString("type", "");
+            if (!NetworkMsgType.ACCEPT_CONNECTION.getLabel().equals(type)) {
+                throw new IllegalArgumentException("Invalid JSON: type does not match AcceptanceMsg");
             }
+
             int owner = json.getInt("owner");
             JSONObject contactListJSON = json.getJSONObject("contactList");
+
             String targetAddress = json.getString("targetAddress");
-            int targetPort = json.getInt("targetPort");
+            int targetPort = validatePort(json.getInt("targetPort"), "targetPort");
+
             String ownerAddress = json.getString("ownerAddress");
-            int ownerPort = json.getInt("ownerPort");
-            try{
-                return new AcceptanceMsg(owner, contactListJSON,InetAddress.getByName(targetAddress), targetPort, InetAddress.getByName(ownerAddress), ownerPort);
-            }catch (UnknownHostException e){
-                throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
+            int ownerPort = validatePort(json.getInt("ownerPort"), "ownerPort");
+
+            try {
+                return new AcceptanceMsg(
+                        owner,
+                        contactListJSON,
+                        InetAddress.getByName(targetAddress), targetPort,
+                        InetAddress.getByName(ownerAddress), ownerPort
+                );
+            } catch (UnknownHostException e) {
+                throw new IllegalArgumentException("Invalid JSON: unrecognized address: " + e.getMessage());
             }
-        }catch (JSONException e){
-            throw new IllegalArgumentException("Invalid JSON attributes: "+e.getMessage());
+        } catch (JSONException e) {
+            throw new IllegalArgumentException("Invalid JSON attributes: " + e.getMessage());
         }
     }
+
+    /**
+     * Validates a UDP/TCP port value.
+     *
+     * @param port      the port to validate.
+     * @param fieldName field name used in error messages.
+     * @return the same port if valid.
+     * @throws IllegalArgumentException if port is outside [0..65535].
+     */
+    private static int validatePort(int port, String fieldName) {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("Invalid " + fieldName + ": " + port + " (expected 0..65535)");
+        }
+        return port;
+    }
+
 }
