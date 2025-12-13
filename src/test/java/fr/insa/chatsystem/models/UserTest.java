@@ -18,7 +18,7 @@ class UserTest {
     void setUserPseudo() {
         try {
             // Create a User instance with an initial pseudo
-            User user = new User(1, "Alice", User.Type.peer, InetAddress.getByName("127.0.0.1"), 8080);
+            User user = new User(1, "Alice", User.Type.PEER, InetAddress.getByName("127.0.0.1"), 8080);
 
             // Verify the initial pseudo
             assertEquals("Alice", user.getPseudo());
@@ -37,7 +37,7 @@ class UserTest {
     void getUserID() {
         try {
             // Create a User and verify that getUserID returns the constructor value
-            User user = new User(42, "Charlie", User.Type.host, InetAddress.getByName("localhost"), 9000);
+            User user = new User(42, "Charlie", User.Type.HOST, InetAddress.getByName("localhost"), 9000);
             assertEquals(42, user.getID());
         } catch (UnknownHostException e) {
             fail("Unexpected UnknownHostException: " + e.getMessage());
@@ -48,7 +48,7 @@ class UserTest {
     void getUserPseudo() {
         try {
             // Create a User with a known pseudo
-            User user = new User(2, "Diana", User.Type.peer, InetAddress.getByName("localhost"), 7000);
+            User user = new User(2, "Diana", User.Type.PEER, InetAddress.getByName("localhost"), 7000);
 
             // Verify that getUserPseudo() returns the correct value
             assertEquals("Diana", user.getPseudo());
@@ -62,7 +62,7 @@ class UserTest {
         try {
             // Create a user with deterministic address and port
             InetAddress address = InetAddress.getByName("127.0.0.1");
-            User user = new User(99, "Eve", User.Type.peer, address, 12345);
+            User user = new User(99, "Eve", User.Type.PEER, address, 12345);
 
             // Build expected string based on User.toString() format:
             // "[&id=nID&pseudo=userPseudo&address=address&port=port]"
