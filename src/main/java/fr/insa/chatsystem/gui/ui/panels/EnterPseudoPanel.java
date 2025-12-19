@@ -37,8 +37,8 @@ public class EnterPseudoPanel extends JPanel{
         sendButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                component.connectionUser(controller);
-                if (component.isPseudoOK) {
+                boolean ok = component.connectionUser(EnterPseudoPanel.this.controller);
+                if (ok) {
                     frame.switchPanel("Chatroom");
                 }
             }

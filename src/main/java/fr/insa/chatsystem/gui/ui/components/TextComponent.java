@@ -19,7 +19,7 @@ public class TextComponent extends JTextField {
     // Defining placeholder string and a boolean for check.
     private final String placeholder;
     private boolean showingPlaceholder;
-    public boolean isPseudoOK;
+    private boolean isPseudoOK;
 
 
 
@@ -78,23 +78,31 @@ public class TextComponent extends JTextField {
     }
 
     // Connect to the server using the given nickname (pseudo)
-    public void connectionUser(PseudoController controller) {
+    public boolean connectionUser(PseudoController controller) {
         if (showingPlaceholder) {
             JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Missing nickname",
                     JOptionPane.WARNING_MESSAGE);
-            return;
+            return false;
         }
         String nickname = getText().trim();
 
         if (nickname.isEmpty()) {
             JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Invalid nickname",
                     JOptionPane.WARNING_MESSAGE);
-            return;
+            return false;
         }
-        
-        if (!controller.connect(nickname)) {
-            JOptionPane.showMessageDialog(TextComponent.this, "Please enter a nickname.", "Invalid nickname",
+
+        if (controller == null) {
+            JOptionPane.showMessageDialog(TextComponent.this, "No controller available to perform connection.",
+                    "Internal error", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+
+        boolean success = controller.connect(nickname);
+        if (!success) {
+            JOptionPane.showMessageDialog(TextComponent.this, "Nickname not accepted. Try another one.", "Invalid nickname",
                     JOptionPane.WARNING_MESSAGE);
+            return false;
         } else {
             JOptionPane.showMessageDialog(TextComponent.this, "Nickname set to: " + nickname, "Nickname",
                     JOptionPane.INFORMATION_MESSAGE);
@@ -102,7 +110,12 @@ public class TextComponent extends JTextField {
             setForeground(new Color(0, 128, 0));
 
             isPseudoOK = true;
+            return true;
         }
+    }
+
+    public boolean isPseudoOK() {
+        return isPseudoOK;
     }
 
 }
