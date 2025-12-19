@@ -48,7 +48,7 @@ class NetMsgTest {
                 InetAddress ownerAddress,
                 int ownerPort
         ) {
-            super(type, targetAddress, targetPort, ownerAddress, ownerPort);
+            super(0, type, targetAddress, targetPort, ownerAddress, ownerPort);
         }
     }
 

@@ -157,7 +157,7 @@ class InterfaceUDPTest {
                                                   int targetPort,
                                                   InetAddress ownerAddress,
                                                   int ownerPort) {
-        return new NetMsg<>(
+        return new NetMsg<>(0
                 TestMsgType.DUMMY,
                 targetAddress,
                 targetPort,
