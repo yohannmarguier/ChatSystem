@@ -1,11 +1,18 @@
 package fr.insa.chatsystem.net.messaging.models;
 
 import fr.insa.chatsystem.net.messaging.MessagingContext;
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 
 import java.net.InetAddress;
 
-public abstract sealed class ChatMsg extends DatagramMsg<ChatMsgType>
+/**
+ * Base type for all messaging-domain messages (text/image/reaction).
+ *
+ * <p>This is a sealed hierarchy: only permitted subclasses can exist.
+ * This enforces a closed protocol and enables exhaustive pattern matching.</p>
+ *
+ */
+public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
         permits TextMsg, ImageMsg, ReactionMsg
 {
 

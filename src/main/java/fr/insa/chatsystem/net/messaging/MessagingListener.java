@@ -4,29 +4,35 @@ import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
 
+/**
+ * Observer interface for the Messaging layer.
+ *
+ * <p>Implementations are notified when a chat message has been received, decoded,
+ * and validated (wire bytes -> JSON -> {@code ChatMsg} subclass).</p>
+ *
+ * <p>Rule: callbacks are fast-path. Avoid blocking operations inside these methods.
+ * If you need heavy work (IO, DB, image decoding), offload it to another thread.</p>
+ */
 public interface MessagingListener {
 
     /**
-     * TextMsg contains :
-     * - userId of the owner
-     * - content
-     * - time
+     * Called when a text message is received.
+     *
+     * @param msg decoded message (never null)
      */
     void onTextMessageReceived(TextMsg msg);
 
     /**
-     * Reaction msg contains :
-     * - userId of the owner
-     * - msgId the message which is concerned by the reaction
-     * - time
+     * Called when a reaction message is received.
+     *
+     * @param msg decoded message (never null)
      */
     void onReaction(ReactionMsg msg);
 
     /**
-     * ImageMsg contains :
-     * - userId of the owner
-     * - content
-     * - time
+     * Called when an image message is received.
+     *
+     * @param msg decoded message (never null)
      */
     void onImageReceived(ImageMsg msg);
 }

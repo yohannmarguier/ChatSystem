@@ -4,7 +4,20 @@ import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
 
+/**
+ * Chat message carrying an image payload.
+ *
+ * <p>Be explicit about representation:</p>
+ * <ul>
+ *   <li>byte[] payload for small images (beware size).</li>
+ *   <li>timestamp of the creation of the message.</li>
+ * </ul>
+ */
 public final class ImageMsg extends ChatMsg {
+
+    private final byte[] blob;
+    private final int timeStamp;
+
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
      *
@@ -16,8 +29,10 @@ public final class ImageMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ImageMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public ImageMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, int timeStamp) {
         super(owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.blob = blob;
+        this.timeStamp = timeStamp;
     }
 
     @Override
@@ -28,5 +43,13 @@ public final class ImageMsg extends ChatMsg {
     @Override
     public void handle(MessagingContext cxt) {
 
+    }
+
+    public byte[] getBlob() {
+        return blob;
+    }
+
+    public int getTimeStamp() {
+        return timeStamp;
     }
 }
