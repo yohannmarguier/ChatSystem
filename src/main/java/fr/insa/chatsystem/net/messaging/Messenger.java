@@ -73,7 +73,7 @@ public class Messenger {
      * @return true if accepted for sending, false otherwise
      * @throws NullPointerException if image is null
      */
-    public boolean sendImage(int targetUserId, String image) {
+    public boolean sendImage(int targetUserId, byte[] image) {
         java.util.Objects.requireNonNull(image, "image");
         return false;
     }
