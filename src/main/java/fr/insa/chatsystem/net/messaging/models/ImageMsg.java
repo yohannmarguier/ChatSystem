@@ -42,7 +42,7 @@ public final class ImageMsg extends ChatMsg {
 
     @Override
     public void handle(MessagingContext cxt) {
-
+        cxt.getEventManager().notify(this);
     }
 
     public byte[] getBlob() {

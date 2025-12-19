@@ -1,5 +1,9 @@
 package fr.insa.chatsystem.net.messaging;
 
+import fr.insa.chatsystem.net.discovery.events.NetworkListener;
+
+import java.util.Objects;
+
 /**
  * Facade of the Messaging layer.
  *
@@ -76,5 +80,33 @@ public class Messenger {
     public boolean sendImage(int targetUserId, byte[] image) {
         java.util.Objects.requireNonNull(image, "image");
         return false;
+    }
+
+    /**
+     * Subscribes a listener to messaging events.
+     *
+     * <p>The given {@link MessagingListener} will be notified by the underlying event manager
+     * whenever the messaging module emits an event (e.g., text message received, imaged received,
+     * received).</p>
+     *
+     * @param listener the listener to register (must not be null)
+     * @throws NullPointerException if {@code listener} is null
+     */
+    public void subscribe(MessagingListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        cxt.getEventManager().subscribe(listener);
+    }
+
+    /**
+     * Unsubscribes a listener from messaging events.
+     *
+     * <p>After this call, the listener will no longer receive notifications from the messaging module.</p>
+     *
+     * @param listener the listener to unregister (must not be null)
+     * @throws NullPointerException if {@code listener} is null
+     */
+    public void unsubscribe(MessagingListener listener) {
+        Objects.requireNonNull(listener, "listener");
+        cxt.getEventManager().unsubscribe(listener);
     }
 }

@@ -45,7 +45,7 @@ public final class ReactionMsg extends ChatMsg {
 
     @Override
     public void handle(MessagingContext cxt) {
-
+        cxt.getEventManager().notify(this);
     }
 
     public int getTimeStamp() {

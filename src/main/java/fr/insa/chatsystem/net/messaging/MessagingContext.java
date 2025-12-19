@@ -11,11 +11,18 @@ package fr.insa.chatsystem.net.messaging;
  */
 public class MessagingContext {
 
+    private final MessagingEventManager eventManager;
+
     /**
      * Creates a messaging context.
      *
      * <p>In practice, you will inject dependencies through the constructor.</p>
      */
-    public MessagingContext() {
+    public MessagingContext(MessagingEventManager eventManager) {
+        this.eventManager = eventManager;
+    }
+
+    public MessagingEventManager getEventManager() {
+        return eventManager;
     }
 }
