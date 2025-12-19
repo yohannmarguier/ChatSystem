@@ -1,7 +1,7 @@
 package fr.insa.chatsystem.net.discovery.events;
 
 import fr.insa.chatsystem.net.JSONSerializable;
-import fr.insa.chatsystem.net.transport.message.IMsgType;
+import fr.insa.chatsystem.net.message.IMsgType;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -19,7 +19,7 @@ import java.util.Map;
  * ⚠ Important: the JSON representation must be consistent across sender/receiver.
  * Any mismatch between {@link #toJSON()} and {@link #fromJSON(JSONObject)} will break decoding.
  */
-public enum NetworkMsgType implements IMsgType, JSONSerializable {
+public enum NetworkMsgType implements IMsgType {
 
     /** Sent by a peer that wants to join the network (handshake start). */
     INIT_CONNECTION(0, "init-connection"),

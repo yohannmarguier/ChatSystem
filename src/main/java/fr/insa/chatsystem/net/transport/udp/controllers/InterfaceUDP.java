@@ -1,7 +1,7 @@
 package fr.insa.chatsystem.net.transport.udp.controllers;
 
-import fr.insa.chatsystem.net.transport.message.DatagramMsg;
-import fr.insa.chatsystem.net.transport.message.IMsgType;
+import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.IMsgType;
 import fr.insa.chatsystem.net.transport.udp.IOContext;
 import fr.insa.chatsystem.net.transport.udp.UDPListerner;
 import fr.insa.chatsystem.net.transport.udp.services.SenderUDP;

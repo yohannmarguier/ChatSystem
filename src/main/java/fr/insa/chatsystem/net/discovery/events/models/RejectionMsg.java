@@ -2,10 +2,8 @@ package fr.insa.chatsystem.net.discovery.events.models;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
-import fr.insa.chatsystem.net.discovery.models.PseudoAlreadyExistsException;
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgRegistry;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.transport.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.DatagramMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 

@@ -1,0 +1,49 @@
+package fr.insa.chatsystem.net.messaging.models;
+
+import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.message.DatagramMsg;
+
+import java.net.InetAddress;
+
+public abstract sealed class ChatMsg extends DatagramMsg<ChatMsgType>
+        permits TextMsg, ImageMsg, ReactionMsg
+{
+
+    /**
+     * Instantiates a {@code DatagramMsg} with the given type and addressing information.
+     *
+     * @param type          message type, must not be {@code null}
+     * @param targetAddress IP address of the target, or {@code null} for broadcast
+     * @param targetPort    UDP port on which the message will be sent
+     * @param ownerAddress  IP address of the owner/sender, must not be {@code null}
+     * @param ownerPort     UDP port to reach the owner/sender
+     * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
+     *                                  or if {@code ownerPort} is out of valid range
+     */
+    public ChatMsg(int owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+        super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
+    }
+
+    /*---------------------------SERIALIZATION----------------------------*/
+
+    /**
+     * Serializes subclass-specific fields into the JSON representation.
+     * <p>
+     * The {@code "owner"} field is already added by {@code NetworkMsg}.
+     * Implementations must not remove or override this key.
+     */
+    protected abstract void updateJSON();
+
+    /*------------------------------BEHAVIOUR-----------------------------*/
+
+    /**
+     * Executes the logic associated with this message when it is received.
+     * <p>
+     * This method must only be called by the discovery transport layer
+     * when a valid message has just been received.
+     *
+     * @param cxt discovery context providing the services required
+     *            to process this message.
+     */
+    public abstract void handle(MessagingContext cxt);
+}

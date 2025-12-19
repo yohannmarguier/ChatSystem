@@ -1,11 +1,13 @@
-package fr.insa.chatsystem.net.transport.message;
+package fr.insa.chatsystem.net.message;
+
+import fr.insa.chatsystem.net.JSONSerializable;
 
 /**
  * Common interface for message type enumerations used by {@link DatagramMsg}.
  * <p>
  * Each message type must provide a label used in JSON representations.
  */
-public interface IMsgType {
+public interface IMsgType extends JSONSerializable {
 
     /**
      * Returns the label associated with this message type.
