@@ -1,6 +1,6 @@
 package fr.insa.chatsystem.net.transport.message;
 
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 import fr.insa.chatsystem.net.message.IMsgType;
 import org.json.JSONObject;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - only use public API (constructors, getters, JSON access)
  * - no assumptions about internal fields.
  */
-class DatagramMsgTest {
+class NetMsgTest {
 
     /**
      * Simple test enum to avoid coupling tests to discovery enums.
@@ -39,9 +39,9 @@ class DatagramMsgTest {
      * Minimal concrete subclass of DatagramMsg for testing purposes.
      * We assume DatagramMsg is abstract.
      */
-    private static class TestDatagramMsg extends DatagramMsg<TestMsgType> {
+    private static class TestNetMsg extends NetMsg<TestMsgType> {
 
-        TestDatagramMsg(
+        TestNetMsg(
                 TestMsgType type,
                 InetAddress targetAddress,
                 int targetPort,
@@ -65,8 +65,8 @@ class DatagramMsgTest {
             int targetPort = 4242;
             int ownerPort = 4243;
 
-            DatagramMsg<TestMsgType> msg =
-                    new TestDatagramMsg(type, target, targetPort, owner, ownerPort);
+            NetMsg<TestMsgType> msg =
+                    new TestNetMsg(type, target, targetPort, owner, ownerPort);
 
             assertEquals(type, msg.getType());
             assertEquals(target, msg.getTargetAddress());
@@ -84,8 +84,8 @@ class DatagramMsgTest {
             int targetPort = 4242;
             int ownerPort = 4243;
 
-            DatagramMsg<TestMsgType> msg =
-                    new TestDatagramMsg(type, target, targetPort, owner, ownerPort);
+            NetMsg<TestMsgType> msg =
+                    new TestNetMsg(type, target, targetPort, owner, ownerPort);
 
             // Hypothesis: getJson() returns a Map-like structure or JSONObject.
             // Adapt the type and accessors to your actual implementation.
@@ -110,7 +110,7 @@ class DatagramMsgTest {
             InetAddress owner = InetAddress.getByName("198.51.100.7");
 
             assertThrows(NullPointerException.class, () ->
-                    new TestDatagramMsg(null, target, 1234, owner, 5678)
+                    new TestNetMsg(null, target, 1234, owner, 5678)
             );
         }
 
@@ -120,7 +120,7 @@ class DatagramMsgTest {
             InetAddress owner = InetAddress.getByName("198.51.100.7");
 
             assertThrows(NullPointerException.class, () ->
-                    new TestDatagramMsg(TestMsgType.PING, null, 1234, owner, 5678)
+                    new TestNetMsg(TestMsgType.PING, null, 1234, owner, 5678)
             );
         }
 
@@ -130,7 +130,7 @@ class DatagramMsgTest {
             InetAddress target = InetAddress.getByName("192.0.2.10");
 
             assertThrows(NullPointerException.class, () ->
-                    new TestDatagramMsg(TestMsgType.PING, target, 1234, null, 5678)
+                    new TestNetMsg(TestMsgType.PING, target, 1234, null, 5678)
             );
         }
 
@@ -141,7 +141,7 @@ class DatagramMsgTest {
             InetAddress owner = InetAddress.getByName("198.51.100.7");
 
             assertThrows(IllegalArgumentException.class, () ->
-                    new TestDatagramMsg(TestMsgType.PING, target, -1, owner, 5678)
+                    new TestNetMsg(TestMsgType.PING, target, -1, owner, 5678)
             );
         }
 
@@ -152,7 +152,7 @@ class DatagramMsgTest {
             InetAddress owner = InetAddress.getByName("198.51.100.7");
 
             assertThrows(IllegalArgumentException.class, () ->
-                    new TestDatagramMsg(TestMsgType.PING, target, 70000, owner, 5678)
+                    new TestNetMsg(TestMsgType.PING, target, 70000, owner, 5678)
             );
         }
     }

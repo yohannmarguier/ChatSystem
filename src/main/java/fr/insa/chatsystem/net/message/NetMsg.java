@@ -19,7 +19,7 @@ import java.net.InetAddress;
  *
  * @param <T> enum type representing the different possible message types
  */
-public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
+public class NetMsg<T extends IMsgType> implements JSONSerializable {
 
     /**
      * Identifier of the user who created and sent this discovery message.
@@ -63,11 +63,11 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public DatagramMsg(int owner, T type,
-                       InetAddress targetAddress,
-                       int targetPort,
-                       InetAddress ownerAddress,
-                       int ownerPort) {
+    public NetMsg(int owner, T type,
+                  InetAddress targetAddress,
+                  int targetPort,
+                  InetAddress ownerAddress,
+                  int ownerPort) {
         this.owner = owner;
 
         if (type == null) {

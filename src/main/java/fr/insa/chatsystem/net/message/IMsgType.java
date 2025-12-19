@@ -3,7 +3,7 @@ package fr.insa.chatsystem.net.message;
 import fr.insa.chatsystem.net.JSONSerializable;
 
 /**
- * Common interface for message type enumerations used by {@link DatagramMsg}.
+ * Common interface for message type enumerations used by {@link NetMsg}.
  * <p>
  * Each message type must provide a label used in JSON representations.
  */
