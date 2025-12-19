@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.transport.message;
+package fr.insa.chatsystem.net.message;
 
 import fr.insa.chatsystem.net.JSONSerializable;
 import org.json.JSONObject;
@@ -20,6 +20,11 @@ import java.net.InetAddress;
  * @param <T> enum type representing the different possible message types
  */
 public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
+
+    /**
+     * Identifier of the user who created and sent this discovery message.
+     */
+    private final int owner;
 
     /**
      * Target network address.
@@ -58,11 +63,12 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public DatagramMsg(T type,
+    public DatagramMsg(int owner, T type,
                        InetAddress targetAddress,
                        int targetPort,
                        InetAddress ownerAddress,
                        int ownerPort) {
+        this.owner = owner;
 
         if (type == null) {
             throw new IllegalArgumentException("type cannot be null");
@@ -88,6 +94,7 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
     }
 
     private void fillJSON(){
+        json.put("owner", owner);
         json.put("type", type.getLabel());
 
         if (broadcast) {
@@ -103,6 +110,15 @@ public class DatagramMsg<T extends IMsgType> implements JSONSerializable {
     }
 
     /*----------------------------------------Getters---------------------------------------*/
+
+    /**
+     * Returns the identifier of the user who created this message.
+     *
+     * @return the owner id.
+     */
+    public int getOwner() {
+        return owner;
+    }
 
     /**
      * Returns the target IP address.

@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.transport.message;
+package fr.insa.chatsystem.net.message;
 
 public abstract class MsgFactory {
 

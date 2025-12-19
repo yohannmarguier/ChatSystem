@@ -2,9 +2,10 @@ package fr.insa.chatsystem.net.transport.udp.controllers;
 
 // package fr.insa.chatsystem.net.transport.udp.controllers;
 
-import fr.insa.chatsystem.net.transport.message.DatagramMsg;
-import fr.insa.chatsystem.net.transport.message.IMsgType;
+import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.IMsgType;
 
+import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,11 @@ class InterfaceUDPTest {
         @Override
         public String getLabel() {
             return "DUMMY";
+        }
+
+        @Override
+        public JSONObject toJSON() {
+            return null;
         }
     }
 
@@ -383,6 +389,11 @@ class InterfaceUDPTest {
         @Override
         public String getLabel() {
             return "TYPE";
+        }
+
+        @Override
+        public JSONObject toJSON() {
+            return null;
         }
     }
 

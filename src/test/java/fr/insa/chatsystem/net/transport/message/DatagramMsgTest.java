@@ -1,14 +1,13 @@
 package fr.insa.chatsystem.net.transport.message;
 
-import fr.insa.chatsystem.net.transport.message.DatagramMsg;
-import fr.insa.chatsystem.net.transport.message.IMsgType;
+import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.IMsgType;
 import org.json.JSONObject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.net.InetAddress;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,6 +27,11 @@ class DatagramMsgTest {
         @Override
         public String getLabel() {
             return "";
+        }
+
+        @Override
+        public JSONObject toJSON() {
+            return null;
         }
     }
 

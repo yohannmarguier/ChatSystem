@@ -2,7 +2,7 @@ package fr.insa.chatsystem.net.discovery.events.models;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.transport.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.DatagramMsg;
 
 import java.net.InetAddress;
 
@@ -19,11 +19,6 @@ import java.net.InetAddress;
 public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType>
         permits AcceptanceMsg, ConnectionInitMsg, DisconnectionMsg,
         InvalidPseudoMsg, PseudoRequestMsg, RejectionMsg, ValidPseudoMsg {
-
-    /**
-     * Identifier of the user who created and sent this discovery message.
-     */
-    private final int owner;
 
     /**
      * Creates a new discovery message of the given type.
@@ -43,20 +38,7 @@ public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType>
             InetAddress ownerAddress,
             int ownerPort
     ) {
-        super(type, targetAddress, targetPort, ownerAddress, ownerPort);
-        this.owner = owner;
-        json.put("owner", owner);
-    }
-
-    /*------------------------------GETTER--------------------------------*/
-
-    /**
-     * Returns the identifier of the user who created this message.
-     *
-     * @return the owner id.
-     */
-    public int getOwner() {
-        return owner;
+        super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
     }
 
     /*---------------------------SERIALIZATION----------------------------*/
