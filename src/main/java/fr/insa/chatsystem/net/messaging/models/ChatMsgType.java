@@ -8,6 +8,20 @@ import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Type discriminator for chat messages.
+ *
+ * <p>This enum is used to identify the concrete {@link ChatMsg} subtype during decoding.</p>
+ *
+ * <p>Protocol stability:</p>
+ * <ul>
+ *   <li>{@link #code} is a stable numeric identifier (compact, version-friendly).</li>
+ *   <li>{@link #label} is a human-readable identifier (logs/debug).</li>
+ * </ul>
+ *
+ * <p>Pick ONE JSON representation and keep it consistent across versions:
+ * either store {@code code} or store {@code label}. Do not mix both.</p>
+ */
 public enum ChatMsgType implements IMsgType {
 
     TEXT_MSG(0, "text"),

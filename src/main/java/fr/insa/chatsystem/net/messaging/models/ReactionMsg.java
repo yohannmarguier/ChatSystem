@@ -4,7 +4,22 @@ import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
 
+/**
+ * Chat message representing a reaction to a previously sent message.
+ *
+ * <p>Typical fields:</p>
+ * <ul>
+ *   <li>{@code targetMsgId}: id of the message being reacted to</li>
+ *   <li>{@code reaction}: emoji or short code</li>
+ *   <li>{@code timestamp}: reaction time</li>
+ * </ul>
+ */
 public final class ReactionMsg extends ChatMsg {
+
+    private final int targetMsgId;
+    private final String reaction;
+    private final int timeStamp;
+
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
      *
@@ -16,8 +31,11 @@ public final class ReactionMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ReactionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public ReactionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, int timeStamp) {
         super(owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.targetMsgId = targetMsgId;
+        this.reaction = reaction;
+        this.timeStamp = timeStamp;
     }
 
     @Override
@@ -28,5 +46,17 @@ public final class ReactionMsg extends ChatMsg {
     @Override
     public void handle(MessagingContext cxt) {
 
+    }
+
+    public int getTimeStamp() {
+        return timeStamp;
+    }
+
+    public int getTargetMsgId() {
+        return targetMsgId;
+    }
+
+    public String getReaction() {
+        return reaction;
     }
 }

@@ -4,7 +4,20 @@ import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
 
+/**
+ * Chat message carrying plain text content.
+ *
+ * <p>Typical fields:</p>
+ * <ul>
+ *   <li>{@code content}: the text body</li>
+ *   <li>{@code timestamp}: creation time (if not already provided by {@code NetMsg})</li>
+ * </ul>
+ */
 public final class TextMsg extends ChatMsg {
+
+    private final String content;
+    private final int timeStamp;
+
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
      *
@@ -16,8 +29,10 @@ public final class TextMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public TextMsg(int owner,InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public TextMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, int timeStamp) {
         super(owner, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort);
+        this.content = content;
+        this.timeStamp = timeStamp;
     }
 
     @Override
@@ -28,5 +43,13 @@ public final class TextMsg extends ChatMsg {
     @Override
     public void handle(MessagingContext cxt) {
 
+    }
+
+    public int getTimeStamp() {
+        return timeStamp;
+    }
+
+    public String getContent() {
+        return content;
     }
 }
