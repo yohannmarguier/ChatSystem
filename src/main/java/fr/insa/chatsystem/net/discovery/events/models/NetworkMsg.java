@@ -2,7 +2,7 @@ package fr.insa.chatsystem.net.discovery.events.models;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 
 import java.net.InetAddress;
 
@@ -16,7 +16,7 @@ import java.net.InetAddress;
  *     <li>and defines the command to execute upon reception via {@link #handle(DiscoveryContext)}.</li>
  * </ul>
  */
-public abstract sealed class NetworkMsg extends DatagramMsg<NetworkMsgType>
+public abstract sealed class NetworkMsg extends NetMsg<NetworkMsgType>
         permits AcceptanceMsg, ConnectionInitMsg, DisconnectionMsg,
         InvalidPseudoMsg, PseudoRequestMsg, RejectionMsg, ValidPseudoMsg {
 

@@ -5,5 +5,5 @@ public abstract class MsgFactory {
     public MsgFactory(){
     }
 
-    public abstract DatagramMsg create();
+    public abstract NetMsg create();
 }

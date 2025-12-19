@@ -2,7 +2,7 @@ package fr.insa.chatsystem.net.transport.udp.controllers;
 
 // package fr.insa.chatsystem.net.transport.udp.controllers;
 
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 import fr.insa.chatsystem.net.message.IMsgType;
 
 import org.json.JSONObject;
@@ -153,11 +153,11 @@ class InterfaceUDPTest {
     /**
      * Creates a DatagramMsg<TestMsgType> for a given target and owner.
      */
-    private DatagramMsg<TestMsgType> createTestMessage(InetAddress targetAddress,
-                                                       int targetPort,
-                                                       InetAddress ownerAddress,
-                                                       int ownerPort) {
-        return new DatagramMsg<>(
+    private NetMsg<TestMsgType> createTestMessage(InetAddress targetAddress,
+                                                  int targetPort,
+                                                  InetAddress ownerAddress,
+                                                  int ownerPort) {
+        return new NetMsg<>(
                 TestMsgType.DUMMY,
                 targetAddress,
                 targetPort,
@@ -256,7 +256,7 @@ class InterfaceUDPTest {
         int targetPort = externalReceiver.getLocalPort();
         InetAddress localhost = InetAddress.getByName("127.0.0.1");
 
-        DatagramMsg<TestMsgType> msg = createTestMessage(
+        NetMsg<TestMsgType> msg = createTestMessage(
                 localhost,
                 targetPort,
                 localhost,
@@ -290,7 +290,7 @@ class InterfaceUDPTest {
         int targetPort = externalReceiver.getLocalPort();
         InetAddress localhost = InetAddress.getByName("127.0.0.1");
 
-        DatagramMsg<TestMsgType> msg = createTestMessage(
+        NetMsg<TestMsgType> msg = createTestMessage(
                 localhost,
                 targetPort,
                 localhost,
@@ -329,7 +329,7 @@ class InterfaceUDPTest {
         InetAddress localhost = InetAddress.getByName("127.0.0.1");
         int arbitraryPort = 12345;
 
-        DatagramMsg<TestMsgType> msg = createTestMessage(
+        NetMsg<TestMsgType> msg = createTestMessage(
                 null,        // null targetAddress to express broadcast intent
                 arbitraryPort,
                 localhost,
@@ -357,7 +357,7 @@ class InterfaceUDPTest {
         InetAddress localhost = InetAddress.getByName("127.0.0.1");
         int arbitraryPort = 54321;
 
-        DatagramMsg<TestMsgType> msg = createTestMessage(
+        NetMsg<TestMsgType> msg = createTestMessage(
                 null, // broadcast
                 arbitraryPort,
                 localhost,

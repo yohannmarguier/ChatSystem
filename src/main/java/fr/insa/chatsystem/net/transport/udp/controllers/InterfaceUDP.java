@@ -1,6 +1,6 @@
 package fr.insa.chatsystem.net.transport.udp.controllers;
 
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 import fr.insa.chatsystem.net.message.IMsgType;
 import fr.insa.chatsystem.net.transport.udp.IOContext;
 import fr.insa.chatsystem.net.transport.udp.UDPListerner;
@@ -93,7 +93,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
      * @return {@code true} if the message was successfully queued to the socket,
      *         {@code false} if an I/O error occurred
      */
-    public boolean send(DatagramMsg<T> msg) {
+    public boolean send(NetMsg<T> msg) {
         try {
             senderUDP.sendMessage(
                     msg.toJSONString(),
@@ -108,16 +108,16 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
     }
 
     /**
-     * Broadcasts a message on the target port specified by the {@link DatagramMsg}.
+     * Broadcasts a message on the target port specified by the {@link NetMsg}.
      * <p>
-     * The {@link DatagramMsg} is expected to have a valid target port; the target address
+     * The {@link NetMsg} is expected to have a valid target port; the target address
      * is ignored and replaced with the global broadcast address (255.255.255.255).
      *
      * @param msg message to broadcast
      * @return {@code true} if the message was successfully queued to the socket,
      *         {@code false} if an I/O error occurred
      */
-    public boolean broadcast(DatagramMsg<T> msg) {
+    public boolean broadcast(NetMsg<T> msg) {
         try {
             senderUDP.BroadcastMessage(
                     msg.toJSONString(),

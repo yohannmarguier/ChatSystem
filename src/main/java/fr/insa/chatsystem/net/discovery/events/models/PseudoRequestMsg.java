@@ -5,7 +5,7 @@ import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
-import fr.insa.chatsystem.net.message.DatagramMsg;
+import fr.insa.chatsystem.net.message.NetMsg;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -38,7 +38,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
     /**
      * Writes message-specific fields into the base JSON payload.
      * Called by constructors to ensure the message is ready to be sent/serialized.
-     * It is called by the constructor of the super class {@link DatagramMsg <T>}
+     * It is called by the constructor of the super class {@link NetMsg <T>}
      */
     @Override
     protected void updateJSON() {
