@@ -176,6 +176,13 @@ public class DiscoveryApp {
 
                 case "help" -> printHelp();
 
+                case "tcp" -> {
+                    // Délègue à un mini-programme TCP (il réutilise le même Scanner).
+                    String[] tcpArgs = Arrays.copyOfRange(parts, 1, parts.length);
+                    TcpCliApp.run(scanner, tcpArgs);
+                }
+
+
                 default -> System.out.println("Invalid command. Type `help`.");
             }
         }
@@ -190,6 +197,8 @@ public class DiscoveryApp {
                   np <new-pseudonym>   Change your pseudonym
                   status               Print discovery state
                   quit                 Disconnect and exit
+                  tcp -p <port>           Start TCP server on port
+                  tcp -s <host> <port>    Connect as TCP client
                 """);
     }
 
