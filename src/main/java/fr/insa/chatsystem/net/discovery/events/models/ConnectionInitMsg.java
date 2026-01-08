@@ -4,11 +4,13 @@ import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
+import fr.insa.chatsystem.net.discovery.models.User;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Represents the NetworkMsg for Initializing a Connection. It is sent by someone who wants to join
@@ -29,7 +31,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
      * @param ownerAddress is the InetAddress to join the owner of the message.
      * @param ownerPort is the port to join the owner of the message.
      */
-    public ConnectionInitMsg(int owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
+    public ConnectionInitMsg(UUID owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INIT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.requestedPseudo = requestedPseudo;
         updateJSON();
@@ -61,7 +63,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
         if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
             ContactList contactList = cxt.getContactList();
             System.out.println("[---HOST---] Connection initialize");
-            int id = getOwner();
+            UUID id = getOwner();
             String pseudo = getRequestedPseudo();
 
             boolean isPseudoAvailable = contactList.addUser(id, pseudo, getOwnerAddress(),  getOwnerPort());
@@ -103,7 +105,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with ConnectionMsg");
             }
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             String requestedPseudo = json.getString("requestedPseudo");
             InetAddress targetAddress = null; // this is convention for broadcast msg;
             int targetPort = json.getInt("targetPort");

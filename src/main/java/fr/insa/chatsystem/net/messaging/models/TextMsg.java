@@ -3,6 +3,7 @@ package fr.insa.chatsystem.net.messaging.models;
 import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Chat message carrying plain text content.
@@ -29,7 +30,7 @@ public final class TextMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public TextMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, int timeStamp) {
+    public TextMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, int timeStamp) {
         super(owner, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort);
         this.content = content;
         this.timeStamp = timeStamp;

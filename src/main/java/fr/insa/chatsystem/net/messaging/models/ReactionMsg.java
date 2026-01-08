@@ -3,6 +3,7 @@ package fr.insa.chatsystem.net.messaging.models;
 import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Chat message representing a reaction to a previously sent message.
@@ -31,7 +32,7 @@ public final class ReactionMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ReactionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, int timeStamp) {
+    public ReactionMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, int timeStamp) {
         super(owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
         this.targetMsgId = targetMsgId;
         this.reaction = reaction;

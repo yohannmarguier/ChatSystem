@@ -3,6 +3,7 @@ package fr.insa.chatsystem.net.messaging.models;
 import fr.insa.chatsystem.net.messaging.MessagingContext;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Chat message carrying an image payload.
@@ -29,7 +30,7 @@ public final class ImageMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ImageMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, int timeStamp) {
+    public ImageMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, int timeStamp) {
         super(owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
         this.blob = blob;
         this.timeStamp = timeStamp;

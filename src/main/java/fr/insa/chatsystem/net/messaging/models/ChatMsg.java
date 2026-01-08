@@ -4,6 +4,7 @@ import fr.insa.chatsystem.net.messaging.MessagingContext;
 import fr.insa.chatsystem.net.message.NetMsg;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Base type for all messaging-domain messages (text/image/reaction).
@@ -27,7 +28,7 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ChatMsg(int owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public ChatMsg(UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
         super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
     }
 

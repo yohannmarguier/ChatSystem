@@ -57,7 +57,7 @@ public class DiscoveryApp {
         System.out.println("\nChatSystem Starting\n");
 
         // Build host representation (pseudo is resolved later by promptAndConnect()).
-        User hostUser = new User(cfg.id(), "Guest", User.Type.HOST, localIp, cfg.port());
+        User hostUser = new User(UUID.randomUUID(), "Guest", User.Type.HOST, localIp, cfg.port());
 
         // Discovery facade: handles join/change pseudo/disconnect + events/state.
         NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser, LOG);

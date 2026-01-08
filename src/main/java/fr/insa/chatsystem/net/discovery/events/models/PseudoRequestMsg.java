@@ -11,6 +11,7 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Represent the NetworkMsg for requesting a pseudo change.
@@ -29,7 +30,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
      * @param ownerAddress is the InetAddress to join the owner of the message.
      * @param ownerPort is the port to join the owner of the message.
      */
-    public PseudoRequestMsg(int owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
+    public PseudoRequestMsg(UUID owner, String requestedPseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.REQUEST_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
         this.requestedPseudo =  requestedPseudo;
         updateJSON();
@@ -60,7 +61,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
             ContactList contactList = ContactList.getInstance();
             System.out.println("[---HOST---] Pseudo change request from "+ getOwnerAddress());
 
-            User user =  contactList.getUserFromID(getOwner());
+            User user =  contactList.getUserFromUUID(getOwner());
             if(user == null){
                 return;
             }
@@ -102,7 +103,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with PseudoRequestMsg");
             }
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             String requestedPseudo = json.getString("requestedPseudo");
             InetAddress targetAddress = null; // This is the convention for broadcasting msg.
             int targetPort = json.getInt("targetPort");

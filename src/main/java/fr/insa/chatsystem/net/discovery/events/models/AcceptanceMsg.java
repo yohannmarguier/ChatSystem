@@ -9,6 +9,7 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Acceptance message sent by a peer to confirm a connection request.
@@ -40,7 +41,7 @@ public final class AcceptanceMsg extends NetworkMsg {
      * @param ownerAddress  address to reach the accepting peer afterward.
      * @param ownerPort     port to reach the accepting peer afterward.
      */
-    public AcceptanceMsg(int owner,
+    public AcceptanceMsg(UUID owner,
                          InetAddress targetAddress, int targetPort,
                          InetAddress ownerAddress, int ownerPort) {
         super(owner,
@@ -59,7 +60,7 @@ public final class AcceptanceMsg extends NetworkMsg {
      * Internal constructor used by the JSON factory.
      * <p>It preserves the exact payload received over the network.</p>
      */
-    private AcceptanceMsg(int owner,
+    private AcceptanceMsg(UUID owner,
                           JSONObject contactListJSON,
                           InetAddress targetAddress, int targetPort,
                           InetAddress ownerAddress, int ownerPort) {
@@ -142,7 +143,7 @@ public final class AcceptanceMsg extends NetworkMsg {
                 throw new IllegalArgumentException("Invalid JSON: type does not match AcceptanceMsg");
             }
 
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             JSONObject contactListJSON = json.getJSONObject("contactList");
 
             String targetAddress = json.getString("targetAddress");
