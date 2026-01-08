@@ -55,6 +55,7 @@ public class Messenger {
                 msg.handle(cxt);
             }
         }, contactList);
+        cxt.getTransportService().startServer(listeningPort);
     }
 
     /**
@@ -68,10 +69,15 @@ public class Messenger {
     public boolean sendMessage(UUID targetUserId, String text) {
         java.util.Objects.requireNonNull(text, "text");
         User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
+//        if(targetUser == null){
+//            return false;
+//        }
         // connection
+        UUID connectionID = null;
         try {
-            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+            connectionID = cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), listeningPort);
         } catch (IOException e) {
+            System.out.println("TCP connection failed during sending text message." + e.getMessage() + "!!!");
             return false;
         }
 
@@ -88,11 +94,12 @@ public class Messenger {
                 LocalTime.now()
                 );
         try {
-            cxt.getTransportService().send(targetUserId, new TCPFrame("text", textMsg.toJSONString().getBytes()));
+            cxt.getTransportService().send(connectionID, new TCPFrame("text", textMsg.toJSONString().getBytes()));
         } catch (IOException e) {
+            System.out.println("TCP sending failed during sending text message. :" + e.getMessage() + "!!!!");
             return false;
         }
-        cxt.getTransportService().disconnect(targetUserId);
+        cxt.getTransportService().disconnect(connectionID);
         return true;
     }
 
@@ -109,8 +116,9 @@ public class Messenger {
         java.util.Objects.requireNonNull(reaction, "reaction");
         User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
         // connection
+        UUID connectionID = null;
         try {
-            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+            connectionID = cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), listeningPort);
         } catch (IOException e) {
             return false;
         }
@@ -129,11 +137,11 @@ public class Messenger {
                 LocalTime.now()
         );
         try {
-            cxt.getTransportService().send(targetUserId, new TCPFrame("reaction", reactionMsg.toJSONString().getBytes()));
+            cxt.getTransportService().send(connectionID, new TCPFrame("reaction", reactionMsg.toJSONString().getBytes()));
         } catch (IOException e) {
             return false;
         }
-        cxt.getTransportService().disconnect(targetUserId);
+        cxt.getTransportService().disconnect(connectionID);
         return true;
     }
 
@@ -156,8 +164,9 @@ public class Messenger {
         java.util.Objects.requireNonNull(image, "image");
         User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
         // connection
+        UUID connectionID = null;
         try {
-            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+            connectionID = cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), listeningPort);
         } catch (IOException e) {
             return false;
         }
@@ -175,11 +184,11 @@ public class Messenger {
                 LocalTime.now()
                 );
         try {
-            cxt.getTransportService().send(targetUserId, new TCPFrame("image", imgMsg.toJSONString().getBytes()));
+            cxt.getTransportService().send(connectionID, new TCPFrame("image", imgMsg.toJSONString().getBytes()));
         } catch (IOException e) {
             return false;
         }
-        cxt.getTransportService().disconnect(targetUserId);
+        cxt.getTransportService().disconnect(connectionID);
         return true;
     }
 

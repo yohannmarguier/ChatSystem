@@ -32,7 +32,7 @@ public final class AppMessaging {
         int discoveryPort = (args.length >= 3) ? Integer.parseInt(args[2]) : DEFAULT_DISCOVERY_PORT;
 
         InetAddress localAddr = pickBestLocalAddress();
-        User host = new User(UUID.randomUUID(), pseudo, User.Type.HOST, localAddr, tcpPort);
+        User host = new User(UUID.randomUUID(), pseudo, User.Type.HOST, localAddr, discoveryPort);
 
         ContactList contactList = ContactList.getInstance();
 
@@ -73,7 +73,7 @@ public final class AppMessaging {
             }
 
             if (line.equals("/who")) {
-                printConnectedUsers(contactList);
+                contactList.print();
                 continue;
             }
 
@@ -127,22 +127,6 @@ public final class AppMessaging {
             }
 
             System.out.println("Unknown command. Type /help");
-        }
-    }
-
-    private static void printConnectedUsers(ContactList contactList) {
-        Iterable<User> users = listUsersReflectively(contactList);
-        User host = getHostUserReflectively(contactList);
-
-        int count = 0;
-        for (User u : users) {
-            count++;
-            boolean isYou = (host != null && Objects.equals(u.getID(), host.getID()));
-            System.out.println(" - " + u.getPseudo() + " | " + u.getID() + (isYou ? " (you)" : ""));
-        }
-
-        if (count == 0) {
-            System.out.println("(no users found in ContactList)");
         }
     }
 

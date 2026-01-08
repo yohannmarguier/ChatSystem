@@ -226,7 +226,7 @@ public class ContactList implements JSONSerializable {
     public User getUserFromUUID(final UUID nId){
         for(String pseudo : this.connectedUsersList.keySet()) {
             User user = this.connectedUsersList.get(pseudo);
-            if (user.getID() == nId)
+            if (user.getID().equals(nId))
                 return user;
         }
         return null;

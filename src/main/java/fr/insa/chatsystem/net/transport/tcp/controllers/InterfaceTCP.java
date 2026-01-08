@@ -42,7 +42,9 @@ public abstract class InterfaceTCP implements TCPListener{
 
     // Client side (optionnel mais pratique en P2P)
     public UUID connect(String host, int port) throws IOException {
+        System.out.println("\nsocket init started to "+host+"\n");
         Socket s = new Socket(host, port);
+        System.out.println("\nsocket init passed\n");
         TCPConnection c = new TCPConnection(s, ctx);
         ctx.register(c);
         ctx.getExecutor().submit(c);
