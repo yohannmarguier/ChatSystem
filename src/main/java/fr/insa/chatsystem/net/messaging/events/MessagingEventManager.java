@@ -76,7 +76,6 @@ public class MessagingEventManager {
      */
     public void notify(ChatMsg msg) {
         Objects.requireNonNull(msg, "msg");
-        System.out.println("new notification");
         for (MessagingListener l : listeners) {
             switch (msg) {
                 case TextMsg e -> l.onTextMessageReceived(e);
