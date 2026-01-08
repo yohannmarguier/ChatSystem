@@ -12,7 +12,8 @@ import java.util.*;
 
 public final class App {
 
-    public static void main(String[] args) {
-        DiscoveryApp.start(args);
+    public static void main(String[] args) throws Exception {
+        //DiscoveryApp.start(args);
+        AppMessaging.run(args);
     }
 }
