@@ -1,8 +1,19 @@
 package fr.insa.chatsystem;
 
+import fr.insa.chatsystem.controllers.ChatroomController;
+import fr.insa.chatsystem.db.ContactRepository;
+import fr.insa.chatsystem.db.MessageRepository;
+import fr.insa.chatsystem.db.SQLiteDatabase;
+import fr.insa.chatsystem.models.Chatroom;
+import fr.insa.chatsystem.models.Contact;
+import fr.insa.chatsystem.models.Message;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.messaging.MessagingEventManager;
+import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -10,6 +21,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.sql.SQLException;
 import java.util.*;
 
 /**
@@ -62,6 +74,19 @@ public class DiscoveryApp {
         // Discovery facade: handles join/change pseudo/disconnect + events/state.
         NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser, LOG);
 
+        // Messaging + persistence wiring for chatrooms.
+        SQLiteDatabase database = initDatabase();
+        ContactRepository contactRepository = new ContactRepository(database);
+        MessageRepository messageRepository = new MessageRepository(database);
+        MessagingEventManager eventManager = new MessagingEventManager();
+        MessagingContext messagingContext = new MessagingContext(eventManager);
+        Messenger messenger = new Messenger(messagingContext);
+        ChatroomController chatroomController = new ChatroomController(
+            messenger,
+            contactRepository,
+            messageRepository
+        );
+
         // Ensure we disconnect cleanly even on Ctrl+C / JVM shutdown.
         Runtime.getRuntime().addShutdownHook(
                 new Thread(() -> safeDisconnect(discoverer), "shutdown-disconnect")
@@ -73,7 +98,7 @@ public class DiscoveryApp {
             String pseudonym = promptAndConnect(scanner, discoverer);
 
             // Interactive command loop.
-            commandLoop(scanner, discoverer, pseudonym);
+            commandLoop(scanner, discoverer, pseudonym, chatroomController, contactRepository);
         }
     }
 
@@ -118,7 +143,13 @@ public class DiscoveryApp {
      *
      * Note: pseudonym is kept as a local prompt label and updated when np succeeds.
      */
-    private static void commandLoop(Scanner scanner, NetworkDiscoverer discoverer, String pseudonym) {
+    private static void commandLoop(
+            Scanner scanner,
+            NetworkDiscoverer discoverer,
+            String pseudonym,
+            ChatroomController chatroomController,
+            ContactRepository contactRepository
+    ) {
         boolean running = true;
 
         while (running) {
@@ -174,6 +205,98 @@ public class DiscoveryApp {
                     System.out.println(discoverer.getState());
                 }
 
+                case "msg" -> {
+                    if (parts.length < 3) {
+                        System.out.println("Usage: msg <user-id> <content>");
+                        break;
+                    }
+
+                    Integer targetId = parseUserId(parts[1]);
+                    if (targetId == null) break;
+
+                    Contact contact = resolveContact(targetId, contactRepository);
+                    if (contact == null) {
+                        System.out.println("Unknown user id " + targetId + ". Use ls to list peers.");
+                        break;
+                    }
+
+                    String content = extractContent(parts, 2);
+                    if (content.isBlank()) {
+                        System.out.println("Message content cannot be empty.");
+                        break;
+                    }
+
+                    chatroomController.sendMessage(contact, content);
+                    System.out.println("Message sent to " + contact.getUsername());
+                }
+
+                case "history" -> {
+                    if (parts.length != 2) {
+                        System.out.println("Usage: history <user-id>");
+                        break;
+                    }
+
+                    Integer targetId = parseUserId(parts[1]);
+                    if (targetId == null) break;
+
+                    Contact contact = resolveContact(targetId, contactRepository);
+                    if (contact == null) {
+                        System.out.println("No contact found for id " + targetId + ".");
+                        break;
+                    }
+
+                    Chatroom chatroom = chatroomController.openChat(contact);
+                    chatroom.loadHistory();
+
+                    List<Message> messages = chatroom.getMessages();
+                    if (messages.isEmpty()) {
+                        System.out.println("No messages with user " + contact.getUsername());
+                        break;
+                    }
+
+                    messages.forEach(m ->
+                        System.out.println("[" + m.getTimestamp() + "] " + m.getDirection() + " - " + m.getContent())
+                    );
+                }
+
+                case "recv" -> {
+                    if (parts.length < 3) {
+                        System.out.println("Usage: recv <user-id> <content>");
+                        break;
+                    }
+
+                    Integer senderId = parseUserId(parts[1]);
+                    if (senderId == null) break;
+
+                    String content = extractContent(parts, 2);
+                    if (content.isBlank()) {
+                        System.out.println("Message content cannot be empty.");
+                        break;
+                    }
+
+                    Contact contact = resolveContact(senderId, contactRepository);
+                    if (contact == null) {
+                        User user = ContactList.getInstance().getUserFromID(senderId);
+                        String pseudo = (user != null) ? user.getPseudo() : "user-" + senderId;
+                        contact = new Contact(String.valueOf(senderId), pseudo);
+                    }
+
+                    contactRepository.upsertContact(contact);
+
+                    TextMsg msg = new TextMsg(
+                        senderId,
+                        null,
+                        DEFAULT_PORT,
+                        InetAddress.getLoopbackAddress(),
+                        DEFAULT_PORT,
+                        content,
+                        (int) (System.currentTimeMillis() / 1000)
+                    );
+
+                    chatroomController.onTextMessageReceived(msg);
+                    System.out.println("Simulated incoming message from " + contact.getUsername());
+                }
+
                 case "help" -> printHelp();
 
                 default -> System.out.println("Invalid command. Type `help`.");
@@ -189,8 +312,45 @@ public class DiscoveryApp {
                   ls                   List contacts
                   np <new-pseudonym>   Change your pseudonym
                   status               Print discovery state
+                  msg <user-id> <msg>  Send a text message to user
+                  recv <user-id> <msg> Simulate an incoming text message
+                  history <user-id>    Show conversation history
                   quit                 Disconnect and exit
                 """);
+    }
+
+    private static Integer parseUserId(String raw) {
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            System.out.println("User id must be an integer.");
+            return null;
+        }
+    }
+
+    private static String extractContent(String[] parts, int startIndex) {
+        return String.join(" ", Arrays.copyOfRange(parts, startIndex, parts.length));
+    }
+
+    private static Contact resolveContact(int userId, ContactRepository contactRepository) {
+        return contactRepository
+            .findByUserId(String.valueOf(userId))
+            .orElseGet(() -> {
+                User user = ContactList.getInstance().getUserFromID(userId);
+                return user != null ? toContact(user) : null;
+            });
+    }
+
+    private static Contact toContact(User user) {
+        return new Contact(String.valueOf(user.getID()), user.getPseudo());
+    }
+
+    private static SQLiteDatabase initDatabase() {
+        try {
+            return new SQLiteDatabase();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Failed to initialize SQLite database", e);
+        }
     }
 
     /**

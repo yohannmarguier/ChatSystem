@@ -5,6 +5,9 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+/**
+ * Handles SQLite connection and schema initialization.
+ */
 public class SQLiteDatabase {
 
     private static final String DB_URL = "jdbc:sqlite:chat.db";
@@ -18,30 +21,25 @@ public class SQLiteDatabase {
     private void initSchema() throws SQLException {
         try (Statement st = connection.createStatement()) {
 
+            // Stores remote contacts (identified by user_id entered at startup)
             st.executeUpdate("""
-                CREATE TABLE IF NOT EXISTS chatroom (
-                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name       TEXT
+                CREATE TABLE IF NOT EXISTS contact (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT UNIQUE NOT NULL,
+                    username TEXT NOT NULL
                 );
-                """);
+            """);
 
+            // Stores message history (1-to-1 conversations)
             st.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS message (
-                    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                    chatroom_id  INTEGER NOT NULL,
-                    sender       TEXT NOT NULL,
-                    content      TEXT NOT NULL,
-                    timestamp    TEXT NOT NULL,
-                    direction    TEXT NOT NULL,
-                    FOREIGN KEY(chatroom_id) REFERENCES chatroom(id)
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    contact_id INTEGER NOT NULL,
+                    content TEXT NOT NULL,
+                    timestamp TEXT NOT NULL,
+                    direction TEXT NOT NULL,
+                    FOREIGN KEY(contact_id) REFERENCES contact(id)
                 );
-                """);
-
-            st.executeUpdate("""
-            CREATE TABLE IF NOT EXISTS contact (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                username     TEXT NOT NULL,
-            );
             """);
         }
     }
@@ -49,5 +47,4 @@ public class SQLiteDatabase {
     public Connection getConnection() {
         return connection;
     }
-
 }
