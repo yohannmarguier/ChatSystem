@@ -18,6 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Objects;
 import java.util.UUID;
+import fr.insa.chatsystem.net.discovery.events.NetworkListener;
+
+import java.util.Objects;
 
 /**
  * Facade of the Messaging layer.

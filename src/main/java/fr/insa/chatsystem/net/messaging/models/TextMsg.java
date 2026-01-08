@@ -90,4 +90,7 @@ public final class TextMsg extends ChatMsg {
         }
     }
 
+    public String getContent() {
+        return content;
+    }
 }
