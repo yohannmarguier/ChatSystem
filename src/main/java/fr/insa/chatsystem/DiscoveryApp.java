@@ -11,8 +11,8 @@ import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.messaging.MessagingContext;
-import fr.insa.chatsystem.net.messaging.MessagingEventManager;
 import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -22,6 +22,8 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 
 /**
@@ -79,8 +81,7 @@ public class DiscoveryApp {
         ContactRepository contactRepository = new ContactRepository(database);
         MessageRepository messageRepository = new MessageRepository(database);
         MessagingEventManager eventManager = new MessagingEventManager();
-        MessagingContext messagingContext = new MessagingContext(eventManager);
-        Messenger messenger = new Messenger(messagingContext);
+        Messenger messenger = new Messenger(ContactList.getInstance());
         ChatroomController chatroomController = new ChatroomController(
             messenger,
             contactRepository,
@@ -211,8 +212,7 @@ public class DiscoveryApp {
                         break;
                     }
 
-                    Integer targetId = parseUserId(parts[1]);
-                    if (targetId == null) break;
+                    UUID targetId = UUID.fromString(parts[1]);
 
                     Contact contact = resolveContact(targetId, contactRepository);
                     if (contact == null) {
@@ -236,8 +236,7 @@ public class DiscoveryApp {
                         break;
                     }
 
-                    Integer targetId = parseUserId(parts[1]);
-                    if (targetId == null) break;
+                    UUID targetId = UUID.fromString(parts[1]);
 
                     Contact contact = resolveContact(targetId, contactRepository);
                     if (contact == null) {
@@ -265,8 +264,7 @@ public class DiscoveryApp {
                         break;
                     }
 
-                    Integer senderId = parseUserId(parts[1]);
-                    if (senderId == null) break;
+                    UUID senderId = UUID.fromString(parts[1]);
 
                     String content = extractContent(parts, 2);
                     if (content.isBlank()) {
@@ -276,9 +274,9 @@ public class DiscoveryApp {
 
                     Contact contact = resolveContact(senderId, contactRepository);
                     if (contact == null) {
-                        User user = ContactList.getInstance().getUserFromID(senderId);
+                        User user = ContactList.getInstance().getUserFromUUID(senderId);
                         String pseudo = (user != null) ? user.getPseudo() : "user-" + senderId;
-                        contact = new Contact(String.valueOf(senderId), pseudo);
+                        contact = new Contact(senderId, pseudo);
                     }
 
                     contactRepository.upsertContact(contact);
@@ -290,7 +288,8 @@ public class DiscoveryApp {
                         InetAddress.getLoopbackAddress(),
                         DEFAULT_PORT,
                         content,
-                        (int) (System.currentTimeMillis() / 1000)
+                            LocalDate.now(),
+                            LocalTime.now()
                     );
 
                     chatroomController.onTextMessageReceived(msg);
@@ -341,17 +340,17 @@ public class DiscoveryApp {
         return String.join(" ", Arrays.copyOfRange(parts, startIndex, parts.length));
     }
 
-    private static Contact resolveContact(int userId, ContactRepository contactRepository) {
+    private static Contact resolveContact(UUID userId, ContactRepository contactRepository) {
         return contactRepository
-            .findByUserId(String.valueOf(userId))
+            .findByUserId(userId)
             .orElseGet(() -> {
-                User user = ContactList.getInstance().getUserFromID(userId);
+                User user = ContactList.getInstance().getUserFromUUID(userId);
                 return user != null ? toContact(user) : null;
             });
     }
 
     private static Contact toContact(User user) {
-        return new Contact(String.valueOf(user.getID()), user.getPseudo());
+        return new Contact(user.getID(), user.getPseudo());
     }
 
     private static SQLiteDatabase initDatabase() {

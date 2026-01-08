@@ -1,15 +1,17 @@
 package fr.insa.chatsystem.models;
 
+import java.util.UUID;
+
 public class Contact {
-    private final String userId;
+    private final UUID userId;
     private String username;
 
-    public Contact(String userId, String username) {
+    public Contact(UUID userId, String username) {
         this.userId = userId;
         this.username = username;
     }
 
-    public String getUserId() {
+    public UUID getUserId() {
         return userId;
     }
 

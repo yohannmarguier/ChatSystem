@@ -13,7 +13,7 @@ import java.util.*;
 public final class App {
 
     public static void main(String[] args) throws Exception {
-        //DiscoveryApp.start(args);
-        AppMessaging.run(args);
+        DiscoveryApp.start(args);
+        //AppMessaging.run(args);
     }
 }

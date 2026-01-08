@@ -6,6 +6,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public class ContactRepository {
 
@@ -27,7 +28,7 @@ public class ContactRepository {
         """;
 
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
-            ps.setString(1, contact.getUserId());
+            ps.setString(1, contact.getUserId().toString());
             ps.setString(2, contact.getUsername());
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -38,16 +39,16 @@ public class ContactRepository {
     /**
      * Find a contact by its logical user_id.
      */
-    public Optional<Contact> findByUserId(String userId) {
+    public Optional<Contact> findByUserId(UUID userId) {
         String sql = "SELECT user_id, username FROM contact WHERE user_id = ?";
 
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
-            ps.setString(1, userId);
+            ps.setString(1, userId.toString());
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     Contact contact = new Contact(
-                        rs.getString("user_id"),
+                        UUID.fromString(rs.getString("user_id")),
                         rs.getString("username")
                     );
                     return Optional.of(contact);
@@ -72,7 +73,7 @@ public class ContactRepository {
 
             while (rs.next()) {
                 contacts.add(new Contact(
-                    rs.getString("user_id"),
+                    UUID.fromString(rs.getString("user_id")),
                     rs.getString("username")
                 ));
             }

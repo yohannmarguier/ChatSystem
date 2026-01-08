@@ -8,8 +8,8 @@ import fr.insa.chatsystem.models.Contact;
 import fr.insa.chatsystem.models.Direction;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
-import fr.insa.chatsystem.net.messaging.MessagingListener;
 import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
@@ -17,6 +17,7 @@ import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Orchestrates chatrooms and bridges Messaging events with persistence.
@@ -30,7 +31,7 @@ public class ChatroomController implements MessagingListener {
     /**
      * One chatroom per contact (1-to-1 chat).
      */
-    private final Map<String, Chatroom> chatrooms = new HashMap<>();
+    private final Map<UUID, Chatroom> chatrooms = new HashMap<>();
 
     public ChatroomController(
             Messenger messenger,
@@ -69,7 +70,7 @@ public class ChatroomController implements MessagingListener {
 
         // Network send
         messenger.sendMessage(
-            Integer.parseInt(contact.getUserId()),
+            contact.getUserId(),
             content
         );
 
@@ -85,14 +86,14 @@ public class ChatroomController implements MessagingListener {
      */
     @Override
     public void onTextMessageReceived(TextMsg msg) {
-        String senderUserId = String.valueOf(msg.getOwner());
 
+        UUID owner = msg.getOwner();
         Contact contact = contactRepository
-            .findByUserId(senderUserId)
+            .findByUserId(owner)
             .orElseGet(() -> {
-                User user = ContactList.getInstance().getUserFromID(msg.getOwner());
-                String username = (user != null) ? user.getPseudo() : "user-" + senderUserId;
-                Contact newContact = new Contact(senderUserId, username);
+                User user = ContactList.getInstance().getUserFromUUID(msg.getOwner());
+                String username = (user != null) ? user.getPseudo() : "user-" + owner.toString();
+                Contact newContact = new Contact(owner, username);
                 contactRepository.upsertContact(newContact);
                 return newContact;
             });

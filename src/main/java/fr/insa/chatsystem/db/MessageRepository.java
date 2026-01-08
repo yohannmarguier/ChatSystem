@@ -83,7 +83,7 @@ public class MessageRepository {
         String sql = "SELECT id FROM contact WHERE user_id = ?";
 
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
-            ps.setString(1, contact.getUserId());
+            ps.setString(1, contact.getUserId().toString());
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {

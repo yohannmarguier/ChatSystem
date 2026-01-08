@@ -89,8 +89,4 @@ public final class TextMsg extends ChatMsg {
             throw new IllegalArgumentException("Invalid JSON attributes: "+e.getMessage());
         }
     }
-
-    public String getContent() {
-        return content;
-    }
 }
