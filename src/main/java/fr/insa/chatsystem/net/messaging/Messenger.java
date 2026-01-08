@@ -1,8 +1,23 @@
 package fr.insa.chatsystem.net.messaging;
 
-import fr.insa.chatsystem.net.discovery.events.NetworkListener;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.messaging.events.ChatMsgFactory;
+import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
+import fr.insa.chatsystem.net.messaging.events.MessagingListener;
+import fr.insa.chatsystem.net.messaging.models.ChatMsg;
+import fr.insa.chatsystem.net.messaging.models.ImageMsg;
+import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
+import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.net.transport.tcp.controllers.InterfaceTCP;
+import fr.insa.chatsystem.net.transport.tcp.models.ConnectionInfo;
+import fr.insa.chatsystem.net.transport.tcp.models.TCPFrame;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Facade of the Messaging layer.
@@ -25,14 +40,21 @@ public class Messenger {
 
     /** Context providing transport/session services and dependencies for messaging. */
     private final MessagingContext cxt;
+    private static final int listeningPort = 5678;
 
     /**
      * Creates a new messenger facade.
      *
-     * @param cxt messaging context (must not be null)
+     * @param contactList is the ContactList of the connected users
      */
-    public Messenger(MessagingContext cxt) {
-        this.cxt = java.util.Objects.requireNonNull(cxt, "cxt");
+    public Messenger(ContactList contactList) {
+        this.cxt = new MessagingContext(new MessagingEventManager(), new InterfaceTCP() {
+            @Override
+            public void onMessage(ConnectionInfo c, TCPFrame frame) {
+                ChatMsg msg = ChatMsgFactory.fromJSONString(new String(frame.payload()));
+                msg.handle(cxt);
+            }
+        }, contactList);
     }
 
     /**
@@ -43,9 +65,35 @@ public class Messenger {
      * @return true if the message was accepted for sending, false otherwise
      * @throws NullPointerException if text is null
      */
-    public boolean sendMessage(int targetUserId, String text) {
+    public boolean sendMessage(UUID targetUserId, String text) {
         java.util.Objects.requireNonNull(text, "text");
-        return false;
+        User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
+        // connection
+        try {
+            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+        } catch (IOException e) {
+            return false;
+        }
+
+        // sends the text messages.
+        User hostUser = cxt.getContactList().getHostUser();
+        TextMsg textMsg = new TextMsg(
+                hostUser.getID(),
+                targetUser.getAddress(),
+                targetUser.getPort(),
+                hostUser.getAddress(),
+                hostUser.getPort(),
+                text,
+                LocalDate.now(),
+                LocalTime.now()
+                );
+        try {
+            cxt.getTransportService().send(targetUserId, new TCPFrame("text", textMsg.toJSONString().getBytes()));
+        } catch (IOException e) {
+            return false;
+        }
+        cxt.getTransportService().disconnect(targetUserId);
+        return true;
     }
 
     /**
@@ -57,9 +105,36 @@ public class Messenger {
      * @return true if accepted for sending, false otherwise
      * @throws NullPointerException if reaction is null
      */
-    public boolean reactToMsg(int targetUserId, int msgId, String reaction) {
+    public boolean reactToMsg(UUID targetUserId, int msgId, String reaction) {
         java.util.Objects.requireNonNull(reaction, "reaction");
-        return false;
+        User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
+        // connection
+        try {
+            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+        } catch (IOException e) {
+            return false;
+        }
+
+        // sends the text messages.
+        User hostUser = cxt.getContactList().getHostUser();
+        ReactionMsg reactionMsg = new ReactionMsg(
+                hostUser.getID(),
+                targetUser.getAddress(),
+                targetUser.getPort(),
+                hostUser.getAddress(),
+                hostUser.getPort(),
+                msgId,
+                reaction,
+                LocalDate.now(),
+                LocalTime.now()
+        );
+        try {
+            cxt.getTransportService().send(targetUserId, new TCPFrame("reaction", reactionMsg.toJSONString().getBytes()));
+        } catch (IOException e) {
+            return false;
+        }
+        cxt.getTransportService().disconnect(targetUserId);
+        return true;
     }
 
     /**
@@ -77,9 +152,35 @@ public class Messenger {
      * @return true if accepted for sending, false otherwise
      * @throws NullPointerException if image is null
      */
-    public boolean sendImage(int targetUserId, byte[] image) {
+    public boolean sendImage(UUID targetUserId, byte[] image) {
         java.util.Objects.requireNonNull(image, "image");
-        return false;
+        User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
+        // connection
+        try {
+            cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), targetUser.getPort());
+        } catch (IOException e) {
+            return false;
+        }
+
+        // sends the text messages.
+        User hostUser = cxt.getContactList().getHostUser();
+        ImageMsg imgMsg = new ImageMsg(
+                hostUser.getID(),
+                targetUser.getAddress(),
+                targetUser.getPort(),
+                hostUser.getAddress(),
+                hostUser.getPort(),
+                image,
+                LocalDate.now(),
+                LocalTime.now()
+                );
+        try {
+            cxt.getTransportService().send(targetUserId, new TCPFrame("image", imgMsg.toJSONString().getBytes()));
+        } catch (IOException e) {
+            return false;
+        }
+        cxt.getTransportService().disconnect(targetUserId);
+        return true;
     }
 
     /**

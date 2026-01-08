@@ -1,8 +1,15 @@
 package fr.insa.chatsystem.net.messaging.models;
 
+import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.messaging.MessagingContext;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Base64;
 import java.util.UUID;
 
 /**
@@ -17,7 +24,6 @@ import java.util.UUID;
 public final class ImageMsg extends ChatMsg {
 
     private final byte[] blob;
-    private final int timeStamp;
 
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
@@ -30,15 +36,15 @@ public final class ImageMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ImageMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, int timeStamp) {
-        super(owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
+    public ImageMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
+        super(owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.blob = blob;
-        this.timeStamp = timeStamp;
+        updateJSON();
     }
 
     @Override
     protected void updateJSON() {
-
+        json.put("blob", Base64.getEncoder().encodeToString(blob));
     }
 
     @Override
@@ -50,7 +56,38 @@ public final class ImageMsg extends ChatMsg {
         return blob;
     }
 
-    public int getTimeStamp() {
-        return timeStamp;
+    /*--------------------------------------JSON-Factory-----------------------------------------*/
+
+    public static ImageMsg fromJSON(JSONObject json){
+        try {
+            if(!json.getString("type").equals(ChatMsgType.IMAGE_MSG.getLabel())){
+                // the json do not correspond to a ConnectionMsg
+                throw new IllegalArgumentException("Invalid JSON : the json type do not match with ImageMsg");
+            }
+            UUID owner = UUID.fromString(json.getString("owner"));
+            String targetAddress = json.getString("targetAddress");
+            int targetPort = json.getInt("targetPort");
+            String ownerAddress = json.getString("ownerAddress");
+            int ownerPort = json.getInt("ownerPort");
+            String blobStr = json.getString("blob");
+            byte[] blob = Base64.getDecoder().decode(blobStr);
+            String dateStamp = json.getString("dateStamp");
+            String timeStamp = json.getString("timeStamp");
+            try{
+                return new ImageMsg(
+                        owner,
+                        InetAddress.getByName(targetAddress),
+                        targetPort,
+                        InetAddress.getByName(ownerAddress),
+                        ownerPort,
+                        blob,
+                        LocalDate.parse(dateStamp),
+                        LocalTime.parse(timeStamp));
+            }catch (UnknownHostException e){
+                throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
+            }
+        }catch (JSONException e){
+            throw new IllegalArgumentException("Invalid JSON attributes: "+e.getMessage());
+        }
     }
 }

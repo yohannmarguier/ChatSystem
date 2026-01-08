@@ -7,6 +7,6 @@ import fr.insa.chatsystem.net.transport.tcp.models.TCPFrame;
 public interface TCPListener {
     default void onClientConnected(ConnectionInfo c) {}
     default void onClientDisconnected(ConnectionInfo c, DisconnectReason reason) {}
-    default void onMessage(ConnectionInfo c, TCPFrame frame) {}
+    void onMessage(ConnectionInfo c, TCPFrame frame);
     default void onError(Throwable error, ConnectionInfo c) {}
 }

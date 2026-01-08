@@ -18,7 +18,12 @@ public final class TcpCliApp {
             return;
         }
 
-        InterfaceTCP tcp = new InterfaceTCP();
+        InterfaceTCP tcp = new InterfaceTCP() {
+            @Override
+            public void onMessage(ConnectionInfo c, TCPFrame frame) {
+
+            }
+        };
 
         // Connexions vues côté CLI (pour pouvoir "use <uuid>" / "conns")
         Map<UUID, ConnectionInfo> known = new LinkedHashMap<>();

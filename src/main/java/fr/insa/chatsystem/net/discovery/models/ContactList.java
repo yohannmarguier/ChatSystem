@@ -29,6 +29,7 @@ public class ContactList implements JSONSerializable {
 
     /** instance is the only instance of ContactList as ContactList is a singleton */
     private static ContactList instance;
+    private User hostUser;
 
     /** connectedUserList stores all the User connected to the network. */
     private HashMap<String, User> connectedUsersList;
@@ -59,6 +60,17 @@ public class ContactList implements JSONSerializable {
             instance = new ContactList();
         }
         return ContactList.instance;
+    }
+
+    public User getHostUser(){
+        if(hostUser == null){
+            throw new RuntimeException("HostUser Is null");
+        }
+        return hostUser;
+    }
+
+    public void setHostUser(User hostUser){
+        this.hostUser = hostUser;
     }
 
     /*---------------------------------------------ListenersManagement------------------------------------------------*/

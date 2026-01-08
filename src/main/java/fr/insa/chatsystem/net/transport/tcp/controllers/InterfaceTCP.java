@@ -13,7 +13,7 @@ import java.net.Socket;
 import java.util.*;
 import java.util.concurrent.*;
 
-public final class InterfaceTCP {
+public abstract class InterfaceTCP implements TCPListener{
 
     private final IOContextTCP ctx;
     private final TCPEventManager eventManager;

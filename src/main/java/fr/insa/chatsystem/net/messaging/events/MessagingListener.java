@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.messaging;
+package fr.insa.chatsystem.net.messaging.events;
 
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
