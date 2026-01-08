@@ -25,7 +25,7 @@ public abstract class InterfaceTCP implements TCPListener{
         this.eventManager = new TCPEventManager();
         ExecutorService executor = Executors.newCachedThreadPool(r -> new Thread(r, "tcp-worker"));
         this.ctx = new IOContextTCP(eventManager, new BasicFrameCodec(), executor);
-        this.ctx.getEventManager(); // keep
+        this.ctx.getEventManager().subscribe(this); // keep
     }
 
     // Observer

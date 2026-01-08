@@ -55,6 +55,7 @@ public class Messenger {
                 msg.handle(cxt);
             }
         }, contactList);
+
         MessagingView.initialize(cxt);
         cxt.getTransportService().startServer(listeningPort);
     }
