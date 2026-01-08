@@ -8,6 +8,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.UUID;
 
 
 /**
@@ -28,6 +29,7 @@ public class ContactList implements JSONSerializable {
 
     /** instance is the only instance of ContactList as ContactList is a singleton */
     private static ContactList instance;
+    private User hostUser;
 
     /** connectedUserList stores all the User connected to the network. */
     private HashMap<String, User> connectedUsersList;
@@ -58,6 +60,17 @@ public class ContactList implements JSONSerializable {
             instance = new ContactList();
         }
         return ContactList.instance;
+    }
+
+    public User getHostUser(){
+        if(hostUser == null){
+            throw new RuntimeException("HostUser Is null");
+        }
+        return hostUser;
+    }
+
+    public void setHostUser(User hostUser){
+        this.hostUser = hostUser;
     }
 
     /*---------------------------------------------ListenersManagement------------------------------------------------*/
@@ -149,7 +162,7 @@ public class ContactList implements JSONSerializable {
      * @param port is the port of the user it is trying to add.
      * @return true if the user was successfully added else false.
      */
-    public boolean addUser(int id, String pseudo, InetAddress address,int port){
+    public boolean addUser(UUID id, String pseudo, InetAddress address,int port){
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
         }
@@ -167,8 +180,8 @@ public class ContactList implements JSONSerializable {
      * @param new_pseudo is the requested pseudo from the user.
      * @return true if the pseudo could be changes or new_pseudo is also the old pseudo else false.
      */
-    public boolean changePseudo(int id, String new_pseudo){
-        User user = this.getUserFromID(id);
+    public boolean changePseudo(UUID id, String new_pseudo){
+        User user = this.getUserFromUUID(id);
         // The user does not exist
         if(user == null){
             return false;
@@ -210,10 +223,10 @@ public class ContactList implements JSONSerializable {
      * @param nId is the id
      * @return the User with the matched id else null
      */
-    public User getUserFromID(final int nId){
+    public User getUserFromUUID(final UUID nId){
         for(String pseudo : this.connectedUsersList.keySet()) {
             User user = this.connectedUsersList.get(pseudo);
-            if (user.getID() == nId)
+            if (user.getID().equals(nId))
                 return user;
         }
         return null;

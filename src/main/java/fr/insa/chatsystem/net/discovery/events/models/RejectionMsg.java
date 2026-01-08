@@ -9,6 +9,7 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Represents the message for rejecting a connection from a new user.
@@ -31,7 +32,7 @@ public final class RejectionMsg extends NetworkMsg {
      * @param ownerAddress is the InetAddress to join the owner of the message.
      * @param ownerPort is the port to join the owner of the message.
      */
-    public RejectionMsg(int owner, String pseudo, String reason, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
+    public RejectionMsg(UUID owner, String pseudo, String reason, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.REJECT_CONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         this.pseudo = pseudo;
         this.reason = reason;
@@ -84,7 +85,7 @@ public final class RejectionMsg extends NetworkMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with RejectionMsg");
             }
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             String pseudo = json.getString("pseudo");
             String reason = json.getString("reason");
             String targetAddress = json.getString("targetAddress");

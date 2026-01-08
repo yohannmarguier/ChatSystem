@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for {@link ReceiverUDP}.
  *
  * These tests use a real DatagramSocket for the sender side (clientSocket)
- * and the serverSocket is wrapped by ReceiverUDP. No SenderUDP is used here
+ * and the getServerSocket is wrapped by ReceiverUDP. No SenderUDP is used here
  * so that we only validate ReceiverUDP's behavior.
  */
 class ReceiverUDPTest {
@@ -28,7 +28,7 @@ class ReceiverUDPTest {
     @BeforeEach
     void setUp() throws Exception {
         // Arrange shared resources for each test:
-        // - serverSocket bound to an ephemeral port (0)
+        // - getServerSocket bound to an ephemeral port (0)
         // - ReceiverUDP wrapping that socket
         // - clientSocket to send packets to the server
         serverSocket = new DatagramSocket(0); // OS chooses a free port

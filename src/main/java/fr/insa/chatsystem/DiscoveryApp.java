@@ -69,7 +69,7 @@ public class DiscoveryApp {
         System.out.println("\nChatSystem Starting\n");
 
         // Build host representation (pseudo is resolved later by promptAndConnect()).
-        User hostUser = new User(cfg.id(), "Guest", User.Type.HOST, localIp, cfg.port());
+        User hostUser = new User(UUID.randomUUID(), "Guest", User.Type.HOST, localIp, cfg.port());
 
         // Discovery facade: handles join/change pseudo/disconnect + events/state.
         NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser, LOG);
@@ -299,6 +299,13 @@ public class DiscoveryApp {
 
                 case "help" -> printHelp();
 
+                case "tcp" -> {
+                    // Délègue à un mini-programme TCP (il réutilise le même Scanner).
+                    String[] tcpArgs = Arrays.copyOfRange(parts, 1, parts.length);
+                    TcpCliApp.run(scanner, tcpArgs);
+                }
+
+
                 default -> System.out.println("Invalid command. Type `help`.");
             }
         }
@@ -316,6 +323,8 @@ public class DiscoveryApp {
                   recv <user-id> <msg> Simulate an incoming text message
                   history <user-id>    Show conversation history
                   quit                 Disconnect and exit
+                  tcp -p <port>           Start TCP server on port
+                  tcp -s <host> <port>    Connect as TCP client
                 """);
     }
 

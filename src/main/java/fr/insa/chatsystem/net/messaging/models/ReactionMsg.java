@@ -1,8 +1,15 @@
 package fr.insa.chatsystem.net.messaging.models;
 
 import fr.insa.chatsystem.net.messaging.MessagingContext;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Base64;
+import java.util.UUID;
 
 /**
  * Chat message representing a reaction to a previously sent message.
@@ -18,7 +25,6 @@ public final class ReactionMsg extends ChatMsg {
 
     private final int targetMsgId;
     private final String reaction;
-    private final int timeStamp;
 
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
@@ -31,25 +37,22 @@ public final class ReactionMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ReactionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, int timeStamp) {
-        super(owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort);
+    public ReactionMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, LocalDate dateStamp, LocalTime timeStamp) {
+        super(owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.targetMsgId = targetMsgId;
         this.reaction = reaction;
-        this.timeStamp = timeStamp;
+        updateJSON();
     }
 
     @Override
     protected void updateJSON() {
-
+        json.put("targetMsgId", targetMsgId);
+        json.put("reaction", reaction);
     }
 
     @Override
     public void handle(MessagingContext cxt) {
         cxt.getEventManager().notify(this);
-    }
-
-    public int getTimeStamp() {
-        return timeStamp;
     }
 
     public int getTargetMsgId() {
@@ -58,5 +61,41 @@ public final class ReactionMsg extends ChatMsg {
 
     public String getReaction() {
         return reaction;
+    }
+
+    /*--------------------------------------JSON-Factory-----------------------------------------*/
+
+    public static ReactionMsg fromJSON(JSONObject json){
+        try {
+            if(!json.getString("type").equals(ChatMsgType.REACTION_MSG.getLabel())){
+                // the json do not correspond to a ConnectionMsg
+                throw new IllegalArgumentException("Invalid JSON : the json type do not match with ReactionMsg");
+            }
+            UUID owner = UUID.fromString(json.getString("owner"));
+            String targetAddress = json.getString("targetAddress");
+            int targetPort = json.getInt("targetPort");
+            String ownerAddress = json.getString("ownerAddress");
+            int ownerPort = json.getInt("ownerPort");
+            int targetMsgId = json.getInt("targetMsgId");
+            String reaction = json.getString("reaction");
+            String dateStamp = json.getString("dateStamp");
+            String timeStamp = json.getString("timeStamp");
+            try{
+                return new ReactionMsg(
+                        owner,
+                        InetAddress.getByName(targetAddress),
+                        targetPort,
+                        InetAddress.getByName(ownerAddress),
+                        ownerPort,
+                        targetMsgId,
+                        reaction,
+                        LocalDate.parse(dateStamp),
+                        LocalTime.parse(timeStamp));
+            }catch (UnknownHostException e){
+                throw new IllegalArgumentException("Invalid JSON : An address in the JSON is not recognize : "+ e.getMessage());
+            }
+        }catch (JSONException e){
+            throw new IllegalArgumentException("Invalid JSON attributes: "+e.getMessage());
+        }
     }
 }

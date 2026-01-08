@@ -4,6 +4,7 @@ import fr.insa.chatsystem.net.JSONSerializable;
 import org.json.JSONObject;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Represents a logical message together with addressing information intended
@@ -24,7 +25,7 @@ public class NetMsg<T extends IMsgType> implements JSONSerializable {
     /**
      * Identifier of the user who created and sent this discovery message.
      */
-    private final int owner;
+    private final UUID owner;
 
     /**
      * Target network address.
@@ -63,7 +64,7 @@ public class NetMsg<T extends IMsgType> implements JSONSerializable {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public NetMsg(int owner, T type,
+    public NetMsg(UUID owner, T type,
                   InetAddress targetAddress,
                   int targetPort,
                   InetAddress ownerAddress,
@@ -116,7 +117,7 @@ public class NetMsg<T extends IMsgType> implements JSONSerializable {
      *
      * @return the owner id.
      */
-    public int getOwner() {
+    public UUID getOwner() {
         return owner;
     }
 

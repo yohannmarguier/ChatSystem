@@ -1,5 +1,9 @@
 package fr.insa.chatsystem.net.messaging;
 
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
+import fr.insa.chatsystem.net.transport.tcp.controllers.InterfaceTCP;
+
 /**
  * Runtime context for the Messaging layer.
  *
@@ -12,17 +16,29 @@ package fr.insa.chatsystem.net.messaging;
 public class MessagingContext {
 
     private final MessagingEventManager eventManager;
+    private final InterfaceTCP transportService;
+    private final ContactList contactList;
 
     /**
      * Creates a messaging context.
      *
      * <p>In practice, you will inject dependencies through the constructor.</p>
      */
-    public MessagingContext(MessagingEventManager eventManager) {
+    public MessagingContext(MessagingEventManager eventManager, InterfaceTCP transportService, ContactList contactList) {
         this.eventManager = eventManager;
+        this.transportService = transportService;
+        this.contactList = contactList;
     }
 
     public MessagingEventManager getEventManager() {
         return eventManager;
+    }
+
+    public InterfaceTCP getTransportService() {
+        return transportService;
+    }
+
+    public ContactList getContactList() {
+        return contactList;
     }
 }

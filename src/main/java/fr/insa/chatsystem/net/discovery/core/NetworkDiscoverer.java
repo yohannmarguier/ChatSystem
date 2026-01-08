@@ -93,6 +93,7 @@ public final class NetworkDiscoverer implements AutoCloseable {
 
         // Create context (wiring all dependencies in one place).
         this.cxt = DiscoveryConfig.createDiscoveryContext(transport, hostUser, this.logger);
+        this.cxt.getContactList().setHostUser(hostUser);
 
         // Initialize UI / view layer (if your architecture wants it here).
         DiscoveryView.initialize(cxt);

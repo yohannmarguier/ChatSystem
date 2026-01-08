@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
 import fr.insa.chatsystem.net.message.NetMsg;
 
 import java.net.InetAddress;
+import java.util.UUID;
 
 /**
  * Base class for all discovery messages exchanged by the {@code NetworkDiscoverer}.
@@ -31,7 +32,7 @@ public abstract sealed class NetworkMsg extends NetMsg<NetworkMsgType>
      * @param ownerPort     UDP port to reach the message owner
      */
     protected NetworkMsg(
-            int owner,
+            UUID owner,
             NetworkMsgType type,
             InetAddress targetAddress,
             int targetPort,

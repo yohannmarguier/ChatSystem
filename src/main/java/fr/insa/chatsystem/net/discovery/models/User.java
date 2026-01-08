@@ -6,7 +6,9 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.ByteBuffer;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Represents a participant in the discovery network.
@@ -62,7 +64,7 @@ public final class User implements JSONSerializable {
     // private static final String K_TYPE = "type";
 
     /** Stable identifier (expected to be unique in your network model). */
-    private final int id;
+    private final UUID id;
 
     /** Local classification (host vs peer). Not serialized by default. */
     private final Type type;
@@ -87,7 +89,7 @@ public final class User implements JSONSerializable {
      * @throws NullPointerException if {@code type}, {@code address} or {@code pseudo} is null
      * @throws IllegalArgumentException if {@code pseudo} is blank or {@code port} is out of range
      */
-    public User(int id, String pseudo, Type type, InetAddress address, int port) {
+    public User(UUID id, String pseudo, Type type, InetAddress address, int port) {
         this.id = id;
         this.pseudo = requireNonBlank(pseudo, "pseudo");
         this.type = Objects.requireNonNull(type, "type");
@@ -106,7 +108,7 @@ public final class User implements JSONSerializable {
      * @throws JSONException if a required field is missing, has the wrong type, or the address is invalid
      */
     public static User peerFromJSON(JSONObject json) throws JSONException {
-        int id = json.getInt(K_ID);
+        UUID id = UUID.fromString(json.getString(K_ID));
         String pseudo = json.getString(K_PSEUDO);
         int port = json.getInt(K_PORT);
 
@@ -121,7 +123,7 @@ public final class User implements JSONSerializable {
     }
 
     /** @return the stable identifier of this user. */
-    public int getID() { return id; }
+    public UUID getID() { return id; }
 
     /** @return the current pseudonym of this user. */
     public String getPseudo() { return pseudo; }
@@ -201,7 +203,7 @@ public final class User implements JSONSerializable {
     /** @return hash code derived from {@code id}. */
     @Override
     public int hashCode() {
-        return Integer.hashCode(id);
+        return id.hashCode();
     }
 
     /**

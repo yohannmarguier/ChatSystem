@@ -4,6 +4,9 @@ import fr.insa.chatsystem.net.messaging.MessagingContext;
 import fr.insa.chatsystem.net.message.NetMsg;
 
 import java.net.InetAddress;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.UUID;
 
 /**
  * Base type for all messaging-domain messages (text/image/reaction).
@@ -16,6 +19,9 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
         permits TextMsg, ImageMsg, ReactionMsg
 {
 
+    private final LocalDate dateStamp;
+    private final LocalTime timeStamp;
+
     /**
      * Instantiates a {@code DatagramMsg} with the given type and addressing information.
      *
@@ -27,8 +33,12 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ChatMsg(int owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort) {
+    public ChatMsg(UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
         super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.dateStamp = dateStamp;
+        this.timeStamp = timeStamp;
+        json.put("dateStamp", dateStamp.toString());
+        json.put("timeStamp", timeStamp.toString());
     }
 
     /*---------------------------SERIALIZATION----------------------------*/
@@ -53,4 +63,12 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      *            to process this message.
      */
     public abstract void handle(MessagingContext cxt);
+
+    public LocalDate getDateStamp() {
+        return dateStamp;
+    }
+
+    public LocalTime getTimeStamp() {
+        return timeStamp;
+    }
 }

@@ -9,6 +9,7 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Represents the NetworkMsg for warning the network, the disconnection of the user.
@@ -24,7 +25,7 @@ public final class DisconnectionMsg extends NetworkMsg {
      * @param ownerAddress is the InetAddress to join the owner of the message.
      * @param ownerPort is the port to join the owner of the message.
      */
-    public DisconnectionMsg(int owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
+    public DisconnectionMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INIT_DISCONNECTION, targetAddress, targetPort, ownerAddress, ownerPort);
         updateJSON();
     }
@@ -44,7 +45,7 @@ public final class DisconnectionMsg extends NetworkMsg {
     public void handle(DiscoveryContext cxt) {
         if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
             System.out.println("[---HOST---] Disconnection from "+getOwnerAddress().getHostAddress());
-            String pseudo = cxt.getContactList().getUserFromID(getOwner()).getPseudo();
+            String pseudo = cxt.getContactList().getUserFromUUID(getOwner()).getPseudo();
             if(pseudo == null){
                 System.out.println("disconnection init by someone who was not in the contact list");
                 return;
@@ -63,7 +64,7 @@ public final class DisconnectionMsg extends NetworkMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with DisconnectionMsg");
             }
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             InetAddress targetAddress = null; // this is the convention for broadcast message
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");

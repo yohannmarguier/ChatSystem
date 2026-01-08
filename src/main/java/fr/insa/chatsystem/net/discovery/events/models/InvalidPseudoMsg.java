@@ -8,6 +8,7 @@ import org.json.JSONObject;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.UUID;
 
 /**
  * Represents the NetworkMsg for the rejecting a pseudo change.
@@ -27,7 +28,7 @@ public final class InvalidPseudoMsg extends NetworkMsg {
      * @param ownerAddress is the InetAddress to join the owner of the message.
      * @param ownerPort is the port to join the owner of the message.
      */
-    public InvalidPseudoMsg(int owner, String pseudo, InetAddress targetAddress, int targetPort,InetAddress ownerAddress, int ownerPort){
+    public InvalidPseudoMsg(UUID owner, String pseudo, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort){
         super(owner, NetworkMsgType.INVALID_PSEUDO, targetAddress, targetPort, ownerAddress, ownerPort);
         this.pseudo = pseudo;
         updateJSON();
@@ -65,7 +66,7 @@ public final class InvalidPseudoMsg extends NetworkMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with InvalidPseudoMsg");
             }
-            int owner = json.getInt("owner");
+            UUID owner = UUID.fromString(json.getString("owner"));
             String pseudo = json.getString("pseudo");
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
