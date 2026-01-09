@@ -15,39 +15,33 @@ public final class MessengerView extends JPanel {
         var left = new JScrollPane(conversationList);
         left.setPreferredSize(new Dimension(260, 0));
 
-        // ✅ remove default scrollpane borders
-        left.setBorder(null);
-        left.setViewportBorder(null);
-
-        // ✅ add ONLY a thin right divider border (like iMessage)
-        left.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, new Color(0xE0E0E0)));
-
-        // White background (list)
-        conversationList.setOpaque(true);
-        conversationList.setBackground(Color.WHITE);
-        left.getViewport().setOpaque(true);
-        left.getViewport().setBackground(Color.WHITE);
-
         var messagesScroll = new JScrollPane(messageList);
         messageList.setOwningScrollPane(messagesScroll);
 
-        // ✅ remove borders (messages)
-        messagesScroll.setBorder(null);
-        messagesScroll.setViewportBorder(null);
+        // ✅ make the message scrollbar invisible (still scrollable)
+        messagesScroll.setBorder(BorderFactory.createEmptyBorder());
+        messagesScroll.setViewportBorder(BorderFactory.createEmptyBorder());
         messagesScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        messagesScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
 
-        // White background (messages)
-        messageList.setOpaque(true);
-        messageList.setBackground(Color.WHITE);
-        messagesScroll.getViewport().setOpaque(true);
-        messagesScroll.getViewport().setBackground(Color.WHITE);
+        // Optional: remove any LAF background/border artifacts
+        messagesScroll.setOpaque(false);
+        messagesScroll.getViewport().setOpaque(true); // keep white background from MessageListView
+
+        // Make scrollbars take 0px if some LAF still tries to display them
+        JScrollBar zero = new JScrollBar() {
+            @Override public Dimension getPreferredSize() { return new Dimension(0, 0); }
+        };
+        zero.setOpaque(false);
+        messagesScroll.setVerticalScrollBar(zero);
+        messagesScroll.setHorizontalScrollBar(new JScrollBar() {
+            @Override public Dimension getPreferredSize() { return new Dimension(0, 0); }
+        });
 
         var right = new JPanel(new BorderLayout());
-        right.setOpaque(true);
-        right.setBackground(Color.WHITE);
-
         right.add(messagesScroll, BorderLayout.CENTER);
         right.add(composer, BorderLayout.SOUTH);
+        right.setBackground(Color.WHITE);
 
         add(left, BorderLayout.WEST);
         add(right, BorderLayout.CENTER);

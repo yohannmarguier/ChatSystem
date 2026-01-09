@@ -1,13 +1,18 @@
 package fr.insa.chatsystem.gui.view;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.io.File;
 import java.util.function.Consumer;
 
 public final class ComposerView extends JPanel {
 
-    private final JTextField input = new JTextField();
+    private final JTextArea input = new JTextArea(1, 20);
+    private final JScrollPane inputScroll = new JScrollPane(input);
+
     private final JButton attach = new JButton("+");
     private final JButton send = new JButton("↑");
 
@@ -25,7 +30,7 @@ public final class ComposerView extends JPanel {
         Color pillBg = new Color(0xF2F2F2);
         int radius = 24;
 
-        // Left pill
+        // Left pill (+)
         RoundedBubblePanel leftPill = new RoundedBubblePanel(pillBg, radius);
         leftPill.setOpaque(false);
         leftPill.setLayout(new BorderLayout());
@@ -38,12 +43,33 @@ public final class ComposerView extends JPanel {
         RoundedBubblePanel middlePill = new RoundedBubblePanel(pillBg, radius);
         middlePill.setOpaque(false);
         middlePill.setLayout(new BorderLayout());
-        middlePill.setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+        // IMPORTANT: keep pill padding here (horizontal), not vertical
+        middlePill.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 14));
         middlePill.setPreferredSize(new Dimension(10, pillH));
-        styleInput(input);
-        middlePill.add(input, BorderLayout.CENTER);
 
-        // Right pill
+        // Input config
+        input.setLineWrap(true);
+        input.setWrapStyleWord(true);
+        input.setOpaque(false);
+        input.setBorder(BorderFactory.createEmptyBorder());
+        input.setMargin(new Insets(0, 0, 0, 0)); // avoid LAF margins
+        input.setFont(input.getFont().deriveFont(Font.PLAIN, 16f));
+
+        // Scroll config (invisible)
+        inputScroll.setBorder(BorderFactory.createEmptyBorder());
+        inputScroll.setViewportBorder(BorderFactory.createEmptyBorder());
+        inputScroll.setOpaque(false);
+        inputScroll.getViewport().setOpaque(false);
+        inputScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
+        inputScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+        inputScroll.setVerticalScrollBar(new JScrollBar() {
+            @Override public Dimension getPreferredSize() { return new Dimension(0, 0); }
+        });
+
+        middlePill.add(inputScroll, BorderLayout.CENTER);
+
+        // Right pill (send)
         RoundedBubblePanel rightPill = new RoundedBubblePanel(pillBg, radius);
         rightPill.setOpaque(false);
         rightPill.setLayout(new BorderLayout());
@@ -52,6 +78,7 @@ public final class ComposerView extends JPanel {
         stylePillButton(send);
         rightPill.add(send, BorderLayout.CENTER);
 
+        // Layout 3 pills
         GridBagConstraints gc = new GridBagConstraints();
         gc.gridy = 0;
 
@@ -73,16 +100,22 @@ public final class ComposerView extends JPanel {
         gc.weightx = 0;
         add(rightPill, gc);
 
-        // --- Behavior ---
-        send.addActionListener(e -> {
-            String txt = input.getText().trim();
-            if (!txt.isEmpty()) {
-                onSend.accept(txt);
-                input.setText("");
-            }
+        // ✅ Auto vertical centering of first line (after layout + on resize)
+        middlePill.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) { recenterFirstLine(); }
         });
+        SwingUtilities.invokeLater(this::recenterFirstLine);
 
-        input.addActionListener(e -> send.doClick());
+        // Enable/disable send button live
+        input.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { refreshSendEnabled(); }
+            @Override public void removeUpdate(DocumentEvent e) { refreshSendEnabled(); }
+            @Override public void changedUpdate(DocumentEvent e) { refreshSendEnabled(); }
+        });
+        refreshSendEnabled();
+
+        // Actions
+        send.addActionListener(e -> sendNow());
 
         attach.addActionListener(e -> {
             JFileChooser chooser = new JFileChooser();
@@ -94,6 +127,62 @@ public final class ComposerView extends JPanel {
                 if (f != null) onAttach.accept(f.getAbsolutePath());
             }
         });
+
+        // Key bindings
+        installKeyBindings();
+    }
+
+    /**
+     * Centers the first line vertically inside the visible area.
+     * Uses real font metrics (ascent/descent) + actual viewport height.
+     */
+    private void recenterFirstLine() {
+        if (inputScroll.getViewport() == null) return;
+
+        int h = inputScroll.getViewport().getHeight();
+        if (h <= 0) return;
+
+        FontMetrics fm = input.getFontMetrics(input.getFont());
+        int lineH = fm.getAscent() + fm.getDescent();
+
+        int pad = Math.max(0, (h - lineH) / 2);
+        // a tiny tweak looks more iMessage-ish (cursor feels centered)
+        int top = Math.max(0, pad - 1);
+        int bottom = Math.max(0, pad);
+
+        input.setBorder(BorderFactory.createEmptyBorder(top, 0, bottom, 0));
+        input.revalidate();
+        input.repaint();
+    }
+
+    private void refreshSendEnabled() {
+        String t = input.getText();
+        send.setEnabled(t != null && !t.trim().isEmpty());
+    }
+
+    private void sendNow() {
+        String t = input.getText();
+        if (t == null) t = "";
+        t = t.trim();
+        if (t.isEmpty()) return;
+
+        onSend.accept(t);
+
+        input.setText("");
+        refreshSendEnabled();
+        SwingUtilities.invokeLater(() -> input.requestFocusInWindow());
+    }
+
+    private void installKeyBindings() {
+        InputMap im = input.getInputMap(JComponent.WHEN_FOCUSED);
+        ActionMap am = input.getActionMap();
+
+        im.put(KeyStroke.getKeyStroke("ENTER"), "sendMessage");
+        am.put("sendMessage", new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) { sendNow(); }
+        });
+
+        im.put(KeyStroke.getKeyStroke("shift ENTER"), "insert-break");
     }
 
     private static void stylePillButton(JButton b) {
@@ -102,20 +191,10 @@ public final class ComposerView extends JPanel {
         b.setBorderPainted(false);
         b.setContentAreaFilled(false);
         b.setOpaque(false);
-
-        // important: keep glyph visible + centered
+        b.setMargin(new Insets(0, 0, 0, 0));
         b.setHorizontalAlignment(SwingConstants.CENTER);
         b.setVerticalAlignment(SwingConstants.CENTER);
-        b.setMargin(new Insets(0, 0, 0, 0));
-
         b.setFont(b.getFont().deriveFont(Font.PLAIN, 18f));
-    }
-
-    private static void styleInput(JTextField f) {
-        f.setBorder(BorderFactory.createEmptyBorder());
-        f.setOpaque(false);
-        f.setFont(f.getFont().deriveFont(Font.PLAIN, 16f));
-        f.setColumns(1);
     }
 
     public void setOnSend(Consumer<String> onSend) { this.onSend = onSend; }
@@ -123,8 +202,9 @@ public final class ComposerView extends JPanel {
 
     public void setEnabledForConversation(boolean enabled) {
         input.setEnabled(enabled);
-        send.setEnabled(enabled);
         attach.setEnabled(enabled);
         if (!enabled) input.setText("");
+        refreshSendEnabled();
+        SwingUtilities.invokeLater(this::recenterFirstLine);
     }
 }

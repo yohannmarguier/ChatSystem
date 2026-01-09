@@ -82,7 +82,10 @@ public final class MessengerPresenter {
                 state.selectedConversationId()
         );
 
-        view.messageList().render(state.messagesForSelectedConversation());
+        view.messageList().render(
+                state.messagesForSelectedConversation(),
+                state.selectedConversationId()
+        );
 
         view.composer().setEnabledForConversation(state.selectedConversationId() != null);
     }
