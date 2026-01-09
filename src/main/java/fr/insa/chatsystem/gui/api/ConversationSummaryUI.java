@@ -19,4 +19,6 @@ public record ConversationSummaryUI(
         Objects.requireNonNull(lastPreview, "lastPreview");
         if (unreadCount < 0) throw new IllegalArgumentException("unreadCount must be >= 0");
     }
+
+
 }

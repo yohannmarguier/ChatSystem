@@ -19,6 +19,8 @@ public final class App {
 
     private static final Random RNG = new Random();
     private static final Map<String, String> myReactions = new HashMap<>();
+    private static javax.swing.Timer incomingTimer;
+    private static int incomingSeq = 0;
 
     public static void main(String[] args) throws Exception {
         //DiscoveryApp.start(args);
@@ -50,13 +52,39 @@ public final class App {
 
                 // Seed a few messages
                 gui.apply(new GuiUpdate.MessageAppended("c1", textMsg("m1", "c1", false, "Hey 👋", true, null)));
-                gui.apply(new GuiUpdate.MessageAppended("c1", textMsg("m2", "c1", true, "Yo!", true, null)));
-                gui.apply(new GuiUpdate.MessageAppended("c2", textMsg("m3", "c2", false, "Ping", true, null)));
+                gui.apply(new GuiUpdate.MessageAppended("c2", textMsg("m2", "c1", true, "Yo!", true, null)));
+                gui.apply(new GuiUpdate.MessageAppended("c3", textMsg("m3", "c2", false, "Ping", true, null)));
+
+                // ---- Simulate incoming messages every second (for unread test) ----
+                if (incomingTimer != null) incomingTimer.stop();
+
+                incomingTimer = new javax.swing.Timer(1000, e -> {
+                    incomingSeq++;
+
+                    // alternate conversations (c2, c3) to see unread + sorting
+                    String cid = "c1";
+                    String mid = "auto-" + incomingSeq;
+
+                    gui.apply(new GuiUpdate.MessageAppended(
+                            cid,
+                            textMsg(mid, cid, false, "Auto msg #" + incomingSeq, true, null)
+                    ));
+
+                    // optional: if you still do ConversationUpserted manually in App for preview/time,
+                    // you can keep it, but with the new AppState bumpConversationFromMessage(), it's not required.
+                });
+                incomingTimer.setRepeats(true);
+                incomingTimer.start();
                 return;
             }
 
             // ---- DISCONNECT (window closed) ----
             if (action instanceof GuiAction.Disconnect) {
+                System.out.println("=> Core received Disconnect. (stop networking / cleanup here)");
+                if (incomingTimer != null) {
+                    incomingTimer.stop();
+                    incomingTimer = null;
+                }
                 System.out.println("=> Core received Disconnect. (stop networking / cleanup here)");
                 return;
             }

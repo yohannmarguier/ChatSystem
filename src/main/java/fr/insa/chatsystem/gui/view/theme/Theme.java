@@ -18,6 +18,10 @@ public interface Theme {
     Color overlayPillBg();
     Color overlayPillBorder();
 
+    Color whisperTextFont();
+    Color highlightColor();
+    Color inputTextBg();
+
     int bubbleRadius();
     int popupRadius();
 

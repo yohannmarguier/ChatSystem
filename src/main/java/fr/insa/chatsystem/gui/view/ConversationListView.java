@@ -1,117 +1,152 @@
 package fr.insa.chatsystem.gui.view;
 
 import fr.insa.chatsystem.gui.api.ConversationSummaryUI;
+import fr.insa.chatsystem.gui.view.theme.Theme;
+import fr.insa.chatsystem.gui.view.theme.ThemeManager;
 
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public final class ConversationListView extends JPanel {
 
-    private final DefaultListModel<ConversationSummaryUI> model = new DefaultListModel<>();
-    private final JList<ConversationSummaryUI> list = new JList<>(model);
-
     private Consumer<String> onSelect = id -> {};
-    private boolean programmaticSelection = false;
+    private String filter = "";
+    private Theme th = ThemeManager.get();
+
+    private final JTextField search = new JTextField();
 
     public ConversationListView() {
         setLayout(new BorderLayout());
+        setOpaque(true);
+        setBackground(Color.WHITE);
 
-        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        list.setCellRenderer(new ConversationCellRenderer());
+        // ---- iMessage-like search bar ----
+        SearchBarView searchBar = new SearchBarView(search, "Recherche");
 
-        list.addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
-            if (programmaticSelection) return;
+        search.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { update(); }
+            @Override public void removeUpdate(DocumentEvent e) { update(); }
+            @Override public void changedUpdate(DocumentEvent e) { update(); }
 
-            ConversationSummaryUI selected = list.getSelectedValue();
-            if (selected != null) onSelect.accept(selected.conversationId());
+            private void update() {
+                String raw = search.getText().trim();
+                filter = raw.equalsIgnoreCase("Recherche") ? "" : raw.toLowerCase(Locale.ROOT);
+                revalidate();
+                repaint();
+            }
         });
 
-        add(list, BorderLayout.CENTER);
+        add(searchBar, BorderLayout.NORTH);
     }
 
     public void setOnSelect(Consumer<String> onSelect) {
         this.onSelect = onSelect;
     }
 
-    public void render(List<ConversationSummaryUI> conversations, String selectedId) {
-        model.clear();
-        for (var c : conversations) model.addElement(c);
+    public void render(List<ConversationSummaryUI> conversations, String selectedIdOrNull) {
+        JPanel listPanel = new JPanel();
+        listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
+        listPanel.setOpaque(true);
+        listPanel.setBackground(Color.WHITE);
 
-        // keep selection stable
-        if (selectedId != null) {
-            for (int i = 0; i < model.size(); i++) {
-                if (selectedId.equals(model.get(i).conversationId())) {
-                    programmaticSelection = true;
-                    list.setSelectedIndex(i);
-                    list.ensureIndexIsVisible(i);
-                    programmaticSelection = false;
-                    break;
+        for (var c : conversations) {
+            if (!matchesFilter(c)) continue;
+
+            boolean selected = selectedIdOrNull != null
+                    && selectedIdOrNull.equals(c.conversationId());
+
+            ConversationRowView row = new ConversationRowView(c, selected);
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+            row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+            row.addMouseListener(new java.awt.event.MouseAdapter() {
+                @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                    onSelect.accept(c.conversationId());
                 }
-            }
-        } else {
-            programmaticSelection = true;
-            list.clearSelection();
-            programmaticSelection = false;
+            });
+
+            listPanel.add(row);
+            listPanel.add(new JSeparator(SwingConstants.HORIZONTAL));
         }
+
+        listPanel.add(Box.createVerticalGlue());
+
+        if (getComponentCount() > 1) remove(1);
+        add(listPanel, BorderLayout.CENTER);
+
+        revalidate();
+        repaint();
     }
 
-    private static final class ConversationCellRenderer extends JPanel implements ListCellRenderer<ConversationSummaryUI> {
+    private boolean matchesFilter(ConversationSummaryUI c) {
+        if (filter.isEmpty()) return true;
 
-        private final JLabel title = new JLabel();
-        private final JLabel preview = new JLabel();
-        private final JLabel badge = new JLabel();
+        String t = c.title().toLowerCase(Locale.ROOT);
+        String p = c.lastPreview().toLowerCase(Locale.ROOT);
 
-        ConversationCellRenderer() {
-            setLayout(new BorderLayout(8, 0));
+        return t.contains(filter) || p.contains(filter);
+    }
 
-            var center = new JPanel();
-            center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
-            title.setFont(title.getFont().deriveFont(Font.BOLD));
-            preview.setFont(preview.getFont().deriveFont(Font.PLAIN, 12f));
-            preview.setForeground(Color.DARK_GRAY);
+    /**
+     * Rounded search bar container with icon + placeholder.
+     */
+    private static final class SearchBarView extends JPanel {
 
-            center.setOpaque(false);
-            center.add(title);
-            center.add(preview);
+        private final JTextField field;
+        private final String placeholder;
 
-            badge.setFont(badge.getFont().deriveFont(Font.BOLD, 12f));
-            badge.setHorizontalAlignment(SwingConstants.CENTER);
-            badge.setOpaque(true);
+        private Theme th = ThemeManager.get();
 
-            add(center, BorderLayout.CENTER);
-            add(badge, BorderLayout.EAST);
+        SearchBarView(JTextField field, String placeholder) {
+            this.field = field;
+            this.placeholder = placeholder;
 
-            setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
-        }
+            setOpaque(false);
+            setLayout(new BorderLayout());
+            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10)); // outer padding
 
-        @Override
-        public Component getListCellRendererComponent(
-                JList<? extends ConversationSummaryUI> list,
-                ConversationSummaryUI value,
-                int index,
-                boolean isSelected,
-                boolean cellHasFocus
-        ) {
-            title.setText(value.title());
-            preview.setText(value.lastPreview());
+            RoundedBubblePanel pill = new RoundedBubblePanel(th.inputTextBg(), 22);
+            pill.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+            pill.setLayout(new BorderLayout(8, 0));
 
-            int unread = value.unreadCount();
-            if (unread > 0) {
-                badge.setVisible(true);
-                badge.setText(String.valueOf(unread));
-                badge.setBackground(new Color(0x1E90FF)); // temporaire, remplacé par Theme plus tard
-                badge.setForeground(Color.WHITE);
-                badge.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
-            } else {
-                badge.setVisible(false);
-            }
+            JLabel icon = new JLabel("\uD83D\uDD0D"); // 🔍
+            icon.setForeground(new Color(0x8E8E93));
+            icon.setFont(icon.getFont().deriveFont(14f));
 
-            setOpaque(true);
-            setBackground(isSelected ? new Color(0xDDEBFF) : Color.WHITE); // temporaire, remplacé par Theme
-            return this;
+            field.setBorder(BorderFactory.createEmptyBorder());
+            field.setOpaque(false);
+            field.setBackground(new Color(0, 0, 0, 0));
+            field.setFont(field.getFont().deriveFont(14f));
+
+            // Placeholder (simple + reliable in Swing)
+            field.setText(placeholder);
+            field.setForeground(th.whisperTextFont());
+
+            field.addFocusListener(new java.awt.event.FocusAdapter() {
+                @Override public void focusGained(java.awt.event.FocusEvent e) {
+                    if (field.getText().equals(placeholder)) {
+                        field.setText("");
+                        field.setForeground(new Color(0x3A3A3C));
+                    }
+                }
+
+                @Override public void focusLost(java.awt.event.FocusEvent e) {
+                    if (field.getText().trim().isEmpty()) {
+                        field.setText(placeholder);
+                        field.setForeground(new Color(0x8E8E93));
+                    }
+                }
+            });
+
+            pill.add(icon, BorderLayout.WEST);
+            pill.add(field, BorderLayout.CENTER);
+
+            add(pill, BorderLayout.CENTER);
         }
     }
 }

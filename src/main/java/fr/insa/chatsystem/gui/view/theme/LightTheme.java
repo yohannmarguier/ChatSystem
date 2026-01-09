@@ -19,6 +19,21 @@ public final class LightTheme implements Theme {
     @Override public Color overlayPillBg() { return new Color(0xF2F2F2); }
     @Override public Color overlayPillBorder() { return new Color(0xD0D0D0); }
 
+    @Override
+    public Color whisperTextFont() {
+        return new Color(0x8E8E93);
+    }
+
+    @Override
+    public Color highlightColor() {
+        return new Color(0x8E8E93);
+    }
+
+    @Override
+    public Color inputTextBg() {
+        return new Color(0xF2F2F7);
+    }
+
     @Override public int bubbleRadius() { return 20; }
     @Override public int popupRadius() { return 12; }
 

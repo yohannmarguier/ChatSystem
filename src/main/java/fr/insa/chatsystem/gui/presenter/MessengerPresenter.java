@@ -77,10 +77,20 @@ public final class MessengerPresenter {
     public void render() {
         var state = store.state();
 
-        view.conversationList().render(
-                new ArrayList<>(state.conversations()),
-                state.selectedConversationId()
-        );
+        var list = new ArrayList<>(state.conversations());
+
+        // iMessage-like: most recent at top (null timestamps go last)
+        list.sort((a, b) -> {
+            var ta = a.lastTimestampOrNull();
+            var tb = b.lastTimestampOrNull();
+
+            if (ta == null && tb == null) return 0;
+            if (ta == null) return 1;    // null => bottom
+            if (tb == null) return -1;   // null => bottom
+            return tb.compareTo(ta);     // DESC
+        });
+
+        view.conversationList().render(list, state.selectedConversationId());
 
         view.messageList().render(
                 state.messagesForSelectedConversation(),

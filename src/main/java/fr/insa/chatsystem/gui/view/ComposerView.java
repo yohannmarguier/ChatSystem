@@ -1,5 +1,8 @@
 package fr.insa.chatsystem.gui.view;
 
+import fr.insa.chatsystem.gui.view.theme.Theme;
+import fr.insa.chatsystem.gui.view.theme.ThemeManager;
+
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -19,6 +22,8 @@ public final class ComposerView extends JPanel {
     private Consumer<String> onSend = t -> {};
     private Consumer<String> onAttach = fileRef -> {};
 
+    private Theme th = ThemeManager.get();
+
     public ComposerView() {
         setOpaque(false);
         setLayout(new GridBagLayout());
@@ -27,7 +32,7 @@ public final class ComposerView extends JPanel {
         int pillH = 44;
         int sideW = 66;
 
-        Color pillBg = new Color(0xF2F2F2);
+        Color pillBg = th.inputTextBg();
         int radius = 24;
 
         // Left pill (+)
