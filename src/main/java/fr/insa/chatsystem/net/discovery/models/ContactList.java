@@ -19,7 +19,7 @@ public class ContactList implements JSONSerializable {
 
     /** Provides interface for Observer design pattern. */
     public interface Listener{
-        void onUserAdded();
+        void onUserAdded(User user);
         void onUserRemoved();
         void onPseudoChange();
     }
@@ -99,9 +99,9 @@ public class ContactList implements JSONSerializable {
     /**
      * Calls the onUserAdded() method for every subscriber.
      */
-    protected void notifyUserAdded(){
+    protected void notifyUserAdded(User user){
         for(Listener l : listeners){
-            l.onUserAdded();
+            l.onUserAdded(user);
         }
     }
 
@@ -110,7 +110,7 @@ public class ContactList implements JSONSerializable {
      */
     protected void notifyUserRemoved(){
         for(Listener l : listeners){
-            l.onUserAdded();
+            l.onUserRemoved();
         }
     }
 
@@ -119,7 +119,7 @@ public class ContactList implements JSONSerializable {
      */
     private void notifyPseudoChange(){
         for(Listener l : listeners){
-            l.onUserAdded();
+            l.onPseudoChange();
         }
     }
 
@@ -166,8 +166,9 @@ public class ContactList implements JSONSerializable {
         if(this.connectedUsersList.containsKey(pseudo)) {
             return false;
         }
-        this.connectedUsersList.put(pseudo, new User(id, pseudo, User.Type.PEER, address, port));
-        notifyUserAdded();
+        User user = new User(id, pseudo, User.Type.PEER, address, port);
+        this.connectedUsersList.put(pseudo, user);
+        notifyUserAdded(user);
         return true;
     }
 

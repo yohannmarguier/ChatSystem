@@ -45,6 +45,16 @@ public final class DiscoveryView implements NetworkListener {
     }
 
     @Override
+    public void onNewUserAccepted(ConnectionInitMsg msg) {
+
+    }
+
+    @Override
+    public void onNewUserDenied(ConnectionInitMsg msg) {
+
+    }
+
+    @Override
     public void onDisconnection(DisconnectionMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Peer disconnected: {}", summarize(msg));
     }

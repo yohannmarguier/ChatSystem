@@ -33,6 +33,10 @@ public interface NetworkListener {
      */
     void onConnectionRequest(ConnectionInitMsg msg);
 
+    void onNewUserAccepted(ConnectionInitMsg msg);
+
+    void onNewUserDenied(ConnectionInitMsg msg);
+
     /**
      * Called when a peer notifies that it is leaving the network.
      *

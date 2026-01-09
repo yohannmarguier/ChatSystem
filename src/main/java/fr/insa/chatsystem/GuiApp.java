@@ -36,7 +36,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 
-public class GuiApp implements MessagingListener {
+public class GuiApp implements MessagingListener, ContactList.Listener{
 
     private final Map<String, String> myReactions = new HashMap<>();
     private javax.swing.Timer incomingTimer;
@@ -417,6 +417,29 @@ public class GuiApp implements MessagingListener {
 
     @Override
     public void onImageReceived(ImageMsg msg) {
+
+    }
+
+    @Override
+    public void onUserAdded(User user) {
+        gui.apply(new GuiUpdate.ConversationUpserted(
+                new ConversationSummaryUI(
+                        user.getID().toString(),
+                        user.getPseudo(),
+                        "PAS IMPLEMENTER",
+                        Instant.now(),
+                        0
+                )
+        ));
+    }
+
+    @Override
+    public void onUserRemoved() {
+
+    }
+
+    @Override
+    public void onPseudoChange() {
 
     }
 }
