@@ -74,10 +74,6 @@ public class Messenger {
     public boolean sendMessage(UUID targetUserId, String text) {
         java.util.Objects.requireNonNull(text, "text");
         User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
-//        if(targetUser == null){
-//            return false;
-//        }
-        // connection
         UUID connectionID = null;
         try {
             connectionID = cxt.getTransportService().connect(targetUser.getAddress().getHostAddress(), listeningPort);
