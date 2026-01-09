@@ -38,6 +38,7 @@ public class SQLiteDatabase {
                     content TEXT NOT NULL,
                     timestamp TEXT NOT NULL,
                     direction TEXT NOT NULL,
+                    reaction TEXT NOT NULL,
                     FOREIGN KEY(contact_id) REFERENCES contact(id)
                 );
             """);

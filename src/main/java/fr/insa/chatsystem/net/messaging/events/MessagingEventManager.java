@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.messaging.models.ChatMsgType;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.db.models.Reaction;
 
 import java.util.*;
 
@@ -80,8 +81,30 @@ public class MessagingEventManager {
             switch (msg) {
                 case TextMsg e -> l.onTextMessageReceived(e);
                 case ImageMsg e -> l.onImageReceived(e);
-                case ReactionMsg e -> l.onReaction(e);
+                case ReactionMsg e -> {
+                    l.onReaction(e);
+                    Reaction reaction = parseReaction(e.getReaction());
+                    l.onReactionReceived(e.getOwner(), e.getTargetMsgId(), reaction);
+                }
             }
+        }
+    }
+
+    private static Reaction parseReaction(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Reaction.NONE;
+        }
+
+        String normalized = raw.trim().toUpperCase(Locale.ROOT);
+        try {
+            return Reaction.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            for (Reaction reaction : Reaction.values()) {
+                if (reaction.getEmoji().equals(raw)) {
+                    return reaction;
+                }
+            }
+            return Reaction.NONE;
         }
     }
 }

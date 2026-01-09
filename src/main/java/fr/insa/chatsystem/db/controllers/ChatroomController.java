@@ -1,11 +1,12 @@
 
-package fr.insa.chatsystem.controllers;
+package fr.insa.chatsystem.db.controllers;
 
 import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
-import fr.insa.chatsystem.models.Chatroom;
-import fr.insa.chatsystem.models.Contact;
-import fr.insa.chatsystem.models.Direction;
+import fr.insa.chatsystem.db.models.Chatroom;
+import fr.insa.chatsystem.db.models.Contact;
+import fr.insa.chatsystem.db.models.Direction;
+import fr.insa.chatsystem.db.models.Reaction;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.messaging.Messenger;
@@ -116,11 +117,50 @@ public class ChatroomController implements MessagingListener {
 
     @Override
     public void onReaction(ReactionMsg msg) {
-        // Reactions persistence/logic can be added when supported by the domain
+        // Reactions are handled via onReactionReceived to avoid duplicate processing.
+    }
+
+    @Override
+    public void onReactionReceived(UUID senderId, long messageId, Reaction reaction) {
+        Contact contact = contactRepository
+            .findByUserId(senderId)
+            .orElseGet(() -> {
+                User user = ContactList.getInstance().getUserFromUUID(senderId);
+                String username = (user != null) ? user.getPseudo() : "user-" + senderId;
+                Contact newContact = new Contact(senderId, username);
+                contactRepository.upsertContact(newContact);
+                return newContact;
+            });
+
+        Chatroom chatroom = openChat(contact);
+        chatroom.loadHistory();
+        try {
+            chatroom.reactToMessage(messageId, reaction);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
     }
 
     @Override
     public void onImageReceived(ImageMsg msg) {
         // Image handling is out of scope for text chat history
+    }
+
+    private static Reaction parseReaction(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return Reaction.NONE;
+        }
+
+        String normalized = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        try {
+            return Reaction.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            for (Reaction reaction : Reaction.values()) {
+                if (reaction.getEmoji().equals(raw)) {
+                    return reaction;
+                }
+            }
+            return Reaction.NONE;
+        }
     }
 }

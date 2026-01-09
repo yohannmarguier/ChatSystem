@@ -1,14 +1,14 @@
 package fr.insa.chatsystem.db;
 
-import fr.insa.chatsystem.models.Contact;
-import fr.insa.chatsystem.models.Message;
-import fr.insa.chatsystem.models.Direction;
-
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import fr.insa.chatsystem.db.models.Contact;
+import fr.insa.chatsystem.db.models.Direction;
+import fr.insa.chatsystem.db.models.Message;
+import fr.insa.chatsystem.db.models.Reaction;
 
 public class MessageRepository {
 
@@ -30,8 +30,8 @@ public class MessageRepository {
      */
     public void saveMessage(Contact contact, String content, Direction direction, LocalDateTime timestamp) {
         String sql = """
-            INSERT INTO message (contact_id, content, timestamp, direction)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO message (contact_id, content, timestamp, direction, reaction)
+            VALUES (?, ?, ?, ?, ?)
         """;
 
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
@@ -39,6 +39,7 @@ public class MessageRepository {
             ps.setString(2, content);
             ps.setString(3, timestamp.toString());
             ps.setString(4, direction.name());
+            ps.setString(5, Reaction.NONE.name());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to save message", e);
@@ -50,7 +51,7 @@ public class MessageRepository {
      */
     public List<Message> findMessagesByContact(Contact contact) {
         String sql = """
-            SELECT content, timestamp, direction
+            SELECT id, content, timestamp, direction, reaction
             FROM message
             WHERE contact_id = ?
             ORDER BY id ASC
@@ -63,11 +64,14 @@ public class MessageRepository {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    messages.add(new Message(
+                    Message message = new Message(
+                        rs.getLong("id"),
                         rs.getString("content"),
                         LocalDateTime.parse(rs.getString("timestamp")),
                         Direction.valueOf(rs.getString("direction"))
-                    ));
+                    );
+                    message.setReaction(Reaction.valueOf(rs.getString("reaction")));
+                    messages.add(message);
                 }
             }
         } catch (SQLException e) {
@@ -129,5 +133,19 @@ public class MessageRepository {
         throw new IllegalStateException(
             "Contact not found in database: " + contact.getUserId()
         );
+    }
+
+    public void updateReaction(long messageId, Reaction reaction) {
+        if (reaction == null) {
+            throw new IllegalArgumentException("reaction must not be null");
+        }
+        String sql = "UPDATE message SET reaction = ? WHERE id = ?";
+        try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
+            ps.setString(1, reaction.name());
+            ps.setLong(2, messageId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to update reaction", e);
+        }
     }
 }

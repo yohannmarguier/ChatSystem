@@ -3,6 +3,9 @@ package fr.insa.chatsystem.net.messaging.events;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.db.models.Reaction;
+
+import java.util.UUID;
 
 /**
  * Observer interface for the Messaging layer.
@@ -28,6 +31,15 @@ public interface MessagingListener {
      * @param msg decoded message (never null)
      */
     void onReaction(ReactionMsg msg);
+
+    /**
+     * Called when a reaction message is received (typed payload).
+     *
+     * @param senderId message sender (never null)
+     * @param messageId id of the message being reacted to
+     * @param reaction reaction enum (never null)
+     */
+    void onReactionReceived(UUID senderId, long messageId, Reaction reaction);
 
     /**
      * Called when an image message is received.

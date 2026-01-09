@@ -64,6 +64,18 @@ public class Messenger {
     }
 
     /**
+     * Gracefully shuts down the messaging layer (TCP server + sessions).
+     * Safe to call multiple times.
+     */
+    public void close() {
+        try {
+            // Stop accepting new TCP connections and close existing ones
+            cxt.getTransportService().stop();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
      * Sends a plain text message to a user.
      *
      * @param targetUserId recipient user id

@@ -52,3 +52,4 @@ Desktop.ini
 .mvn/
 .env
 chat.db
+uuid.txt

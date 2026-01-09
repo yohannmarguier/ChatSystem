@@ -1,12 +1,11 @@
 package fr.insa.chatsystem.db;
 
-import fr.insa.chatsystem.models.Contact;
-
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import fr.insa.chatsystem.db.models.Contact;
 
 public class ContactRepository {
 

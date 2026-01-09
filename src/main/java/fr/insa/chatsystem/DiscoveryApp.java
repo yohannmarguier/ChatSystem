@@ -1,12 +1,13 @@
 package fr.insa.chatsystem;
 
-import fr.insa.chatsystem.controllers.ChatroomController;
 import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
 import fr.insa.chatsystem.db.SQLiteDatabase;
-import fr.insa.chatsystem.models.Chatroom;
-import fr.insa.chatsystem.models.Contact;
-import fr.insa.chatsystem.models.Message;
+import fr.insa.chatsystem.db.controllers.ChatroomController;
+import fr.insa.chatsystem.db.models.Chatroom;
+import fr.insa.chatsystem.db.models.Contact;
+import fr.insa.chatsystem.db.models.Reaction;
+import fr.insa.chatsystem.db.models.Message;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
@@ -17,10 +18,14 @@ import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -38,6 +43,24 @@ import java.util.*;
  * Note: this class is intentionally "glue code" (orchestration), not business logic.
  */
 public class DiscoveryApp {
+
+    /** Path to the UUID */
+    private static final Path UUID_PATH = Paths.get("uuid.txt");
+
+    private static UUID loadOrCreateUUID() {
+        try {
+            if (Files.exists(UUID_PATH)) {
+                return UUID.fromString(Files.readString(UUID_PATH).trim());
+            }
+
+            UUID uuid = UUID.randomUUID();
+            Files.writeString(UUID_PATH, uuid.toString());
+            return uuid;
+
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Unable to load or create client UUID", e);
+        }
+    }
 
     /** Logger used mainly for error reporting in utilities (network enumeration, shutdown, etc.). */
     private static final Logger LOG = LogManager.getLogger(App.class);
@@ -71,7 +94,16 @@ public class DiscoveryApp {
         System.out.println("\nChatSystem Starting\n");
 
         // Build host representation (pseudo is resolved later by promptAndConnect()).
-        User hostUser = new User(UUID.randomUUID(), "Guest", User.Type.HOST, localIp, cfg.port());
+        UUID clientUUID = loadOrCreateUUID();
+        System.out.println("Client UUID: " + clientUUID);
+
+        User hostUser = new User(
+            clientUUID,
+            "Guest",
+            User.Type.HOST,
+            localIp,
+            cfg.port()
+        );
 
         // Discovery facade: handles join/change pseudo/disconnect + events/state.
         NetworkDiscoverer discoverer = new NetworkDiscoverer(hostUser, LOG);
@@ -90,7 +122,9 @@ public class DiscoveryApp {
 
         // Ensure we disconnect cleanly even on Ctrl+C / JVM shutdown.
         Runtime.getRuntime().addShutdownHook(
-                new Thread(() -> safeDisconnect(discoverer), "shutdown-disconnect")
+            new Thread(() -> {
+                safeDisconnect(discoverer, messenger);
+            })
         );
 
         // Console input loop (Scanner is closed automatically).
@@ -99,7 +133,7 @@ public class DiscoveryApp {
             String pseudonym = promptAndConnect(scanner, discoverer);
 
             // Interactive command loop.
-            commandLoop(scanner, discoverer, pseudonym, chatroomController, contactRepository);
+            commandLoop(scanner, discoverer, pseudonym, chatroomController, contactRepository, messenger);
         }
     }
 
@@ -149,7 +183,8 @@ public class DiscoveryApp {
             NetworkDiscoverer discoverer,
             String pseudonym,
             ChatroomController chatroomController,
-            ContactRepository contactRepository
+            ContactRepository contactRepository,
+            Messenger messenger
     ) {
         boolean running = true;
 
@@ -169,6 +204,7 @@ public class DiscoveryApp {
                 case "quit" -> {
                     // Explicit disconnect before leaving.
                     running = false;
+                    messenger.close(); 
                     discoverer.disconnect();
                 }
 
@@ -253,9 +289,13 @@ public class DiscoveryApp {
                         break;
                     }
 
-                    messages.forEach(m ->
-                        System.out.println("[" + m.getTimestamp() + "] " + m.getDirection() + " - " + m.getContent())
-                    );
+                    messages.forEach(m -> {
+                        String reaction = m.getReaction() == Reaction.NONE
+                            ? "NONE"
+                            : m.getReaction().name();
+                        System.out.println("[id=" + m.getId() + "] [" + m.getTimestamp() + "] "
+                            + m.getDirection() + " (" + reaction + ") - " + m.getContent());
+                    });
                 }
 
                 case "recv" -> {
@@ -304,6 +344,49 @@ public class DiscoveryApp {
                     TcpCliApp.run(scanner, tcpArgs);
                 }
 
+                case "react" -> {
+                    if (parts.length < 4) {
+                        System.out.println("Usage: react <user-id> <message-id> <reaction>");
+                        break;
+                    }
+
+                    UUID targetId = UUID.fromString(parts[1]);
+                    long messageId = parseMessageId(parts[2]);
+                    if (messageId < 0) {
+                        break;
+                    }
+
+                    Reaction reaction = parseReaction(parts[3]);
+                    if (reaction == null) {
+                        break;
+                    }
+
+                    Contact contact = resolveContact(targetId, contactRepository);
+                    if (contact == null) {
+                        System.out.println("Unknown user id " + targetId + ". Use ls to list peers.");
+                        break;
+                    }
+
+                    Chatroom chatroom = chatroomController.openChat(contact);
+                    chatroom.loadHistory();
+
+                    try {
+                        chatroom.reactToMessage(messageId, reaction);
+                        if (!canSendMessageId(messageId)) {
+                            System.out.println("Reaction updated locally but message id is too large to send.");
+                            break;
+                        }
+
+                        boolean sent = messenger.reactToMsg(targetId, (int) messageId, reaction.name());
+                        if (sent) {
+                            System.out.println("Reaction updated for message " + messageId);
+                        } else {
+                            System.out.println("Failed to send reaction to peer.");
+                        }
+                    } catch (IllegalArgumentException e) {
+                        System.out.println(e.getMessage());
+                    }
+                }
 
                 default -> System.out.println("Invalid command. Type `help`.");
             }
@@ -312,32 +395,52 @@ public class DiscoveryApp {
 
     /** Prints the command list for the CLI. */
     private static void printHelp() {
-        System.out.println("""
+                System.out.println("""
                 Commands:
-                  help                 Show this help
-                  ls                   List contacts
-                  np <new-pseudonym>   Change your pseudonym
-                  status               Print discovery state
-                  msg <user-id> <msg>  Send a text message to user
-                  recv <user-id> <msg> Simulate an incoming text message
-                  history <user-id>    Show conversation history
-                  quit                 Disconnect and exit
-                  tcp -p <port>           Start TCP server on port
-                  tcp -s <host> <port>    Connect as TCP client
+                  help                  Show this help
+                  ls                    List contacts
+                  np <new-pseudonym>    Change your pseudonym
+                  status                Print discovery state
+                  msg <user-id> <msg>   Send a text message to user
+                  recv <user-id> <msg>  Simulate an incoming text message
+                  history <user-id>     Show conversation history
+                  quit                  Disconnect and exit
+                  tcp -p <port>             Start TCP server on port
+                  tcp -s <host> <port>      Connect as TCP client
+                  react <user-id> <message-id> <reaction>    React to message
                 """);
-    }
-
-    private static Integer parseUserId(String raw) {
-        try {
-            return Integer.parseInt(raw);
-        } catch (NumberFormatException e) {
-            System.out.println("User id must be an integer.");
-            return null;
-        }
     }
 
     private static String extractContent(String[] parts, int startIndex) {
         return String.join(" ", Arrays.copyOfRange(parts, startIndex, parts.length));
+    }
+
+    private static long parseMessageId(String raw) {
+        try {
+            return Long.parseLong(raw);
+        } catch (NumberFormatException e) {
+            System.out.println("Message id must be a number.");
+            return -1L;
+        }
+    }
+
+    private static Reaction parseReaction(String raw) {
+        String normalized = raw.trim().toUpperCase(Locale.ROOT);
+        try {
+            return Reaction.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            for (Reaction reaction : Reaction.values()) {
+                if (reaction.getEmoji().equals(raw)) {
+                    return reaction;
+                }
+            }
+            System.out.println("Unknown reaction: " + raw + ". Allowed: " + Arrays.toString(Reaction.values()));
+            return null;
+        }
+    }
+
+    private static boolean canSendMessageId(long messageId) {
+        return messageId >= Integer.MIN_VALUE && messageId <= Integer.MAX_VALUE;
     }
 
     private static Contact resolveContact(UUID userId, ContactRepository contactRepository) {
@@ -365,8 +468,9 @@ public class DiscoveryApp {
      * Disconnect wrapper used by the shutdown hook.
      * We never want the JVM shutdown to crash because of a disconnect exception.
      */
-    private static void safeDisconnect(NetworkDiscoverer discoverer) {
+    private static void safeDisconnect(NetworkDiscoverer discoverer, Messenger messenger) {
         try {
+            messenger.close();
             discoverer.disconnect();
         } catch (Exception e) {
             LOG.warn("Error during shutdown disconnect", e);
