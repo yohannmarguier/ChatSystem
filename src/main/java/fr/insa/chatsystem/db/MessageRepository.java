@@ -4,6 +4,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
@@ -78,6 +79,39 @@ public class MessageRepository {
         }
 
         return messages;
+    }
+
+    public List<Message> findMessagesByUUID(UUID contactID) {
+        String sql = """
+        SELECT content, timestamp, direction
+        FROM message
+        WHERE contact_id = ?
+        ORDER BY id ASC
+    """;
+
+        List<Message> messages = new ArrayList<>();
+
+        try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
+            ps.setString(1, contactID.toString());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    messages.add(new Message(
+                            rs.getString("content"),
+                            LocalDateTime.parse(rs.getString("timestamp")),
+                            Direction.valueOf(rs.getString("direction"))
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to load messages", e);
+        }
+
+        return messages;
+    }
+
+    public Message getLastMessageFrom(Contact contact){
+        return findMessagesByContact(contact).getLast();
     }
 
     /**
