@@ -1,0 +1,89 @@
+package fr.insa.chatsystem.gui.presenter;
+
+import fr.insa.chatsystem.gui.api.*;
+import fr.insa.chatsystem.gui.state.Store;
+import fr.insa.chatsystem.gui.view.MessengerView;
+
+import java.util.ArrayList;
+
+public final class MessengerPresenter {
+
+    private final Store store;
+    private final MessengerView view;
+    private final GuiActionHandler actions;
+
+    public MessengerPresenter(Store store, MessengerView view, GuiActionHandler actions) {
+        this.store = store;
+        this.view = view;
+        this.actions = actions;
+
+        view.conversationList().setOnSelect(id ->
+                actions.onAction(new GuiAction.SelectConversation(id)));
+
+        view.composer().setOnSend(text -> {
+            String cid = store.state().selectedConversationId();
+            if (cid != null) actions.onAction(new GuiAction.SendText(cid, text));
+        });
+
+        view.composer().setOnAttach(fileRef -> {
+            String cid = store.state().selectedConversationId();
+            if (cid != null) actions.onAction(new GuiAction.SendImage(cid, fileRef));
+        });
+
+        view.messageList().setOnReact((messageId, emojiOrNull) -> {
+            String cid = store.state().selectedConversationId();
+            if (cid != null) actions.onAction(new GuiAction.SetReaction(cid, messageId, emojiOrNull));
+        });
+
+        render();
+    }
+
+    public void onUpdate(GuiUpdate update) {
+        boolean changed = false;
+
+        switch (update) {
+            case GuiUpdate.ConversationUpserted u -> {
+                store.state().upsertConversation(u.summary());
+                changed = true;
+            }
+            case GuiUpdate.ConversationSelected s -> {
+                store.state().selectConversation(s.conversationId());
+                changed = true;
+            }
+            case GuiUpdate.MessageAppended m -> {
+                store.state().appendMessage(m.conversationId(), m.message());
+                changed = true;
+            }
+            case GuiUpdate.MessageDeliveryUpdated d -> {
+                // Update message by id in the store (sent / failed)
+                changed = store.state().updateDelivery(
+                        d.conversationId(),
+                        d.messageId(),
+                        d.delivered(),
+                        d.reasonOrNull()
+                );
+            }
+            case GuiUpdate.MessageReactionsUpdated r -> {
+                changed = store.state().updateReactions(
+                        r.conversationId(), r.messageId(), r.reactions(), r.myReactionEmojiOrNull()
+                );
+            }
+            default -> { /* ignore */ }
+        }
+
+        if (changed) render();
+    }
+
+    public void render() {
+        var state = store.state();
+
+        view.conversationList().render(
+                new ArrayList<>(state.conversations()),
+                state.selectedConversationId()
+        );
+
+        view.messageList().render(state.messagesForSelectedConversation());
+
+        view.composer().setEnabledForConversation(state.selectedConversationId() != null);
+    }
+}
