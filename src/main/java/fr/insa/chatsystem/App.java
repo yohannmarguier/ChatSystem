@@ -26,6 +26,7 @@ public final class App {
     public static void main(String[] args) throws Exception {
         //DiscoveryApp.start(args);
         //AppMessaging.run(args);
-        GuiTestApp.run(args);
+        //GuiTestApp.run(args);
+        GuiApp.run(args);
     }
 }
