@@ -42,6 +42,8 @@ public final class LoginView extends JPanel {
             if (pseudo != null) pseudo = pseudo.trim();
             onConnect.accept(pseudo == null ? "" : pseudo);
         });
+
+
     }
 
     public void setOnConnect(Consumer<String> onConnect) {

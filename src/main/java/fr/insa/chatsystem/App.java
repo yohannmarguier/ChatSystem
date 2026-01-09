@@ -27,6 +27,7 @@ public final class App {
         //DiscoveryApp.start(args);
         //AppMessaging.run(args);
         //GuiTestApp.run(args);
-        GuiApp.run(args);
+        GuiApp app = new GuiApp();
+        app.run(args);
     }
 }

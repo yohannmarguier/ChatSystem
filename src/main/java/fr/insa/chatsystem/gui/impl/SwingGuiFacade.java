@@ -25,7 +25,6 @@ public final class SwingGuiFacade implements GuiFacade {
 
     private final Store store = new Store();
     private RootPresenter rootPresenter;
-    private MessengerPresenter messengerPresenter;
 
 
     public SwingGuiFacade(GuiBootstrap bootstrap) {
@@ -72,6 +71,7 @@ public final class SwingGuiFacade implements GuiFacade {
 
     @Override
     public void apply(GuiUpdate update) {
+        System.out.println("APPLYING : " + update);
         Objects.requireNonNull(update, "update");
         GuiThreading.runOnEdt(() -> {
             if (!started) {

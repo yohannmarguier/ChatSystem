@@ -148,4 +148,43 @@ public class MessageRepository {
             throw new RuntimeException("Failed to update reaction", e);
         }
     }
+
+    /**
+     * Retourne tous les messages d'une conversation à partir de l'UUID utilisateur.
+     * Méthode destinée à la couche Core / GUI.
+     */
+    public List<Message> findConversationWithUser(UUID userId) {
+        String sql = """
+            SELECT m.id, m.content, m.timestamp, m.direction, m.reaction
+            FROM message m
+            JOIN contact c ON m.contact_id = c.id
+            WHERE c.user_id = ?
+            ORDER BY m.id ASC
+        """;
+
+        List<Message> messages = new ArrayList<>();
+
+        try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
+            ps.setString(1, userId.toString());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Message message = new Message(
+                            rs.getLong("id"),
+                            rs.getString("content"),
+                            LocalDateTime.parse(rs.getString("timestamp")),
+                            Direction.valueOf(rs.getString("direction"))
+                    );
+                    message.setReaction(Reaction.valueOf(rs.getString("reaction")));
+                    messages.add(message);
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(
+                    "Failed to load conversation for user " + userId, e
+            );
+        }
+
+        return messages;
+    }
 }

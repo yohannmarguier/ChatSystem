@@ -34,7 +34,7 @@ public class SQLiteDatabase {
             st.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS message (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    contact_id INTEGER NOT NULL,
+                    contact_id TEXT NOT NULL,
                     content TEXT NOT NULL,
                     timestamp TEXT NOT NULL,
                     direction TEXT NOT NULL,

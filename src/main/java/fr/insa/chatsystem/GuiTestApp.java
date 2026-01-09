@@ -53,7 +53,7 @@ public final class GuiTestApp {
                 // ---- Simulate incoming messages every second (for unread test) ----
                 if (incomingTimer != null) incomingTimer.stop();
 
-                incomingTimer = new javax.swing.Timer(1000, e -> {
+                incomingTimer = new javax.swing.Timer(1, e -> {
                     incomingSeq++;
 
                     // alternate conversations (c2, c3) to see unread + sorting

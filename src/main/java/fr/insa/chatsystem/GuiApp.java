@@ -7,6 +7,7 @@ import fr.insa.chatsystem.db.controllers.ChatroomController;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
+import fr.insa.chatsystem.db.models.Reaction;
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
@@ -15,40 +16,46 @@ import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.messaging.Messenger;
 import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
+import fr.insa.chatsystem.net.messaging.events.MessagingListener;
+import fr.insa.chatsystem.net.messaging.models.ImageMsg;
+import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
+import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 
-public class GuiApp {
+public class GuiApp implements MessagingListener {
 
-    private static final Random RNG = new Random();
-    private static final Map<String, String> myReactions = new HashMap<>();
-    private static javax.swing.Timer incomingTimer;
-    private static int incomingSeq = 0;
+    private final Map<String, String> myReactions = new HashMap<>();
+    private javax.swing.Timer incomingTimer;
 
-    private static GuiBootstrap bootstrap = new GuiBootstrap();
-    private static GuiFacade gui = new SwingGuiFacade(bootstrap);
+    private GuiBootstrap bootstrap = new GuiBootstrap();
+    private GuiFacade gui = new SwingGuiFacade(bootstrap);
 
-    private final static Messenger messenger = new Messenger(ContactList.getInstance());
-    private static NetworkDiscoverer discoverer;
-    private static User hostUser;
+    private final Messenger messenger = new Messenger(ContactList.getInstance());
+    private NetworkDiscoverer discoverer;
+    private User hostUser;
 
     private final static int DiscoveryPort = 9999;
-    private static final Logger LOG = LogManager.getLogger(GuiApp.class);
+    private final Logger LOG = LogManager.getLogger(GuiApp.class);
 
-    private static SQLiteDatabase database;
-    private static ContactRepository contactRepository;
-    private static MessageRepository messageRepository;
-    private static MessagingEventManager eventManager;
-    private static ChatroomController chatroomController;
+    private SQLiteDatabase database;
+    private ContactRepository contactRepository;
+    private MessageRepository messageRepository;
+    private MessagingEventManager eventManager;
+    private ChatroomController chatroomController;
 
     private static SQLiteDatabase initDatabase() {
         try {
@@ -58,7 +65,20 @@ public class GuiApp {
         }
     }
 
-    private static void loadAllConversations(){
+    public GuiApp(){
+        messenger.subscribe(this);
+        database = initDatabase();
+        contactRepository = new ContactRepository(database);
+        messageRepository = new MessageRepository(database);
+        eventManager = new MessagingEventManager();
+        chatroomController = new ChatroomController(
+                messenger,
+                contactRepository,
+                messageRepository
+        );
+    }
+
+    private void loadAllConversations(){
         List<Contact> contacts = contactRepository.findAll();
 
         for(Contact c : contacts){
@@ -77,8 +97,26 @@ public class GuiApp {
         }
     }
 
-    private static void loadConversationMessagesFrom(UUID conversationID){
-        List<Message> messages = messageRepository.findMessagesByUUID(conversationID);
+    private static final Path UUID_PATH = Paths.get("uuid.txt");
+
+    private static UUID loadOrCreateUUID() {
+        try {
+            if (Files.exists(UUID_PATH)) {
+                return UUID.fromString(Files.readString(UUID_PATH).trim());
+            }
+
+            UUID uuid = UUID.randomUUID();
+            Files.writeString(UUID_PATH, uuid.toString());
+            return uuid;
+
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Unable to load or create client UUID", e);
+        }
+    }
+
+
+    private void loadConversationMessagesFrom(UUID conversationID){
+        List<Message> messages = messageRepository.findConversationWithUser(conversationID);
 
         for(Message msg : messages){
             ArrayList<ReactionUI> reacts = new ArrayList<>();
@@ -103,21 +141,7 @@ public class GuiApp {
 
     }
 
-    public static void run(String[] args){
-
-        database = initDatabase();
-        contactRepository = new ContactRepository(database);
-        messageRepository = new MessageRepository(database);
-        eventManager = new MessagingEventManager();
-        chatroomController = new ChatroomController(
-                messenger,
-                contactRepository,
-                messageRepository
-        );
-
-        GuiBootstrap bootstrap = new GuiBootstrap();
-        GuiFacade gui = new SwingGuiFacade(bootstrap);
-
+    public void run(String[] args){
         gui.setActionHandler(action -> {
             System.out.println("[GUI ACTION] " + action);
             switch(action){
@@ -130,7 +154,7 @@ public class GuiApp {
                     InetAddress localIp = findLocalIpv4()
                             .orElseThrow(() -> new IllegalStateException(
                                     "No suitable IPv4 address found (non-loopback)."));
-                    hostUser = new User(UUID.randomUUID(), c.requestedPseudo(), User.Type.HOST, localIp, 9999);
+                    hostUser = new User(loadOrCreateUUID(), c.requestedPseudo(), User.Type.HOST, localIp, 9999);
                     discoverer = new NetworkDiscoverer(hostUser, LOG);
 
                     boolean isConnected = discoverer.connectAs(hostUser.getPseudo());
@@ -254,7 +278,7 @@ public class GuiApp {
 
                 case GuiAction.SelectConversation c-> {
                     gui.apply(new GuiUpdate.ConversationSelected(c.conversationId()));
-                    //loadConversationMessagesFrom(UUID.fromString(c.conversationId()));
+                    loadConversationMessagesFrom(UUID.fromString(c.conversationId()));
                     return;
                 }
             }
@@ -262,7 +286,7 @@ public class GuiApp {
         gui.start();
     }
 
-    private static Optional<InetAddress> findLocalIpv4() {
+    private Optional<InetAddress> findLocalIpv4() {
         try {
             Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
             if (ifaces == null) return Optional.empty();
@@ -340,5 +364,59 @@ public class GuiApp {
                 List.of(),
                 null
         );
+    }
+
+    @Override
+    public void onTextMessageReceived(TextMsg msg) {
+        gui.apply(
+                new GuiUpdate.MessageAppended(
+                        msg.getOwner().toString(),
+                        textMsg(
+                                UUID.randomUUID().toString(),
+                                msg.getOwner().toString(),
+                                false,
+                                msg.getContent(),
+                                true,
+                                null
+                        )
+                )
+        );
+    }
+
+    @Override
+    public void onReaction(ReactionMsg msg) {
+    }
+
+    @Override
+    public void onReactionReceived(UUID senderId, long messageId, Reaction reaction) {
+        String key = senderId+"::" +messageId;
+
+        // Map<String, String> myReactions = new HashMap<>();
+        String prev = myReactions.get(key);
+
+
+        if (reaction == null) myReactions.remove(key);
+        else myReactions.put(key, reaction.getEmoji());
+
+        // Rebuild counts (only "me" in this test)
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        String now = myReactions.get(key);
+        if (now != null) counts.put(now, 1);
+
+        List<ReactionUI> list = counts.entrySet().stream()
+                .map(e -> new ReactionUI(e.getKey(), e.getValue()))
+                .toList();
+        gui.apply(new GuiUpdate.MessageReactionsUpdated(
+                senderId.toString(),
+                String.valueOf(messageId),
+                list,
+                now
+        ));
+
+    }
+
+    @Override
+    public void onImageReceived(ImageMsg msg) {
+
     }
 }
