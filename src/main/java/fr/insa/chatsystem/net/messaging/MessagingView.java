@@ -4,6 +4,9 @@ import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.db.models.Reaction;
+
+import java.util.UUID;
 
 public class MessagingView implements MessagingListener {
 
@@ -16,7 +19,12 @@ public class MessagingView implements MessagingListener {
 
     @Override
     public void onReaction(ReactionMsg msg) {
-        System.out.println("New Reaction to message " + msg.getTargetMsgId()+": "+msg.getReaction());
+        // Reaction details are logged in onReactionReceived.
+    }
+
+    @Override
+    public void onReactionReceived(UUID senderId, long messageId, Reaction reaction) {
+        System.out.println("Reaction received from " + senderId + " on message " + messageId + ": " + reaction);
     }
 
     @Override
@@ -29,4 +37,3 @@ public class MessagingView implements MessagingListener {
         System.out.println("New Text Message received: " + msg.getContent());
     }
 }
-

@@ -372,7 +372,17 @@ public class DiscoveryApp {
 
                     try {
                         chatroom.reactToMessage(messageId, reaction);
-                        System.out.println("Reaction updated for message " + messageId);
+                        if (!canSendMessageId(messageId)) {
+                            System.out.println("Reaction updated locally but message id is too large to send.");
+                            break;
+                        }
+
+                        boolean sent = messenger.reactToMsg(targetId, (int) messageId, reaction.name());
+                        if (sent) {
+                            System.out.println("Reaction updated for message " + messageId);
+                        } else {
+                            System.out.println("Failed to send reaction to peer.");
+                        }
                     } catch (IllegalArgumentException e) {
                         System.out.println(e.getMessage());
                     }
@@ -427,6 +437,10 @@ public class DiscoveryApp {
             System.out.println("Unknown reaction: " + raw + ". Allowed: " + Arrays.toString(Reaction.values()));
             return null;
         }
+    }
+
+    private static boolean canSendMessageId(long messageId) {
+        return messageId >= Integer.MIN_VALUE && messageId <= Integer.MAX_VALUE;
     }
 
     private static Contact resolveContact(UUID userId, ContactRepository contactRepository) {
