@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.models;
+package fr.insa.chatsystem.db.models;
 
 import java.util.UUID;
 

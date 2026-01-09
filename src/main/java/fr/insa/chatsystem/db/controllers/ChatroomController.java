@@ -1,11 +1,11 @@
 
-package fr.insa.chatsystem.controllers;
+package fr.insa.chatsystem.db.controllers;
 
 import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
-import fr.insa.chatsystem.models.Chatroom;
-import fr.insa.chatsystem.models.Contact;
-import fr.insa.chatsystem.models.Direction;
+import fr.insa.chatsystem.db.models.Chatroom;
+import fr.insa.chatsystem.db.models.Contact;
+import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.messaging.Messenger;
