@@ -1,16 +1,9 @@
-package fr.insa.chatsystem;
+package fr.insa.chatsystem.tempapps;
 
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
-import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
-import javax.swing.*;
-import java.net.*;
 import java.time.Instant;
 import java.util.*;
 

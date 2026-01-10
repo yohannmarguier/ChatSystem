@@ -2,6 +2,7 @@ package fr.insa.chatsystem.net.messaging.models;
 
 import fr.insa.chatsystem.net.messaging.MessagingContext;
 import fr.insa.chatsystem.net.message.NetMsg;
+import fr.insa.chatsystem.utils.DeterministicUUID;
 
 import java.net.InetAddress;
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
         permits TextMsg, ImageMsg, ReactionMsg
 {
 
+    private final UUID msgId;
     private final LocalDate dateStamp;
     private final LocalTime timeStamp;
 
@@ -35,8 +37,20 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      */
     public ChatMsg(UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
         super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.msgId = DeterministicUUID.from(owner, dateStamp, timeStamp);
         this.dateStamp = dateStamp;
         this.timeStamp = timeStamp;
+        json.put("msgId", msgId);
+        json.put("dateStamp", dateStamp.toString());
+        json.put("timeStamp", timeStamp.toString());
+    }
+
+    public ChatMsg(UUID msgId, UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
+        super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.msgId = msgId;
+        this.dateStamp = dateStamp;
+        this.timeStamp = timeStamp;
+        json.put("msgId", msgId);
         json.put("dateStamp", dateStamp.toString());
         json.put("timeStamp", timeStamp.toString());
     }
@@ -63,6 +77,8 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      *            to process this message.
      */
     public abstract void handle(MessagingContext cxt);
+
+    public UUID getMsgId() {return msgId;}
 
     public LocalDate getDateStamp() {
         return dateStamp;

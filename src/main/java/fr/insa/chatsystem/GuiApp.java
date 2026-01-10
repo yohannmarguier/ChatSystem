@@ -3,6 +3,7 @@ package fr.insa.chatsystem;
 import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
 import fr.insa.chatsystem.db.SQLiteDatabase;
+import fr.insa.chatsystem.db.api.DBFacade;
 import fr.insa.chatsystem.db.controllers.ChatroomController;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
@@ -23,7 +24,9 @@ import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -44,42 +47,28 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
     private GuiBootstrap bootstrap = new GuiBootstrap();
     private GuiFacade gui = new SwingGuiFacade(bootstrap);
 
+
     private final Messenger messenger = new Messenger(ContactList.getInstance());
     private NetworkDiscoverer discoverer;
+    private DBFacade db;
     private User hostUser;
 
-    private final static int DiscoveryPort = 9999;
+    private final static int DiscoveryPort = 8888;
     private final Logger LOG = LogManager.getLogger(GuiApp.class);
 
-    private SQLiteDatabase database;
-    private ContactRepository contactRepository;
-    private MessageRepository messageRepository;
-    private MessagingEventManager eventManager;
-    private ChatroomController chatroomController;
+    public GuiApp(String session) throws SQLException {
+        messenger.subscribe(this);
+        ContactList.getInstance().subscribe(this);
 
-    private static SQLiteDatabase initDatabase() {
         try {
-            return new SQLiteDatabase();
+            this.db = new DBFacade(messenger, session);
         } catch (SQLException e) {
-            throw new IllegalStateException("Failed to initialize SQLite database", e);
+            throw new RuntimeException(e);
         }
     }
 
-    public GuiApp(){
-        messenger.subscribe(this);
-        database = initDatabase();
-        contactRepository = new ContactRepository(database);
-        messageRepository = new MessageRepository(database);
-        eventManager = new MessagingEventManager();
-        chatroomController = new ChatroomController(
-                messenger,
-                contactRepository,
-                messageRepository
-        );
-    }
-
     private void loadAllConversations(){
-        List<Contact> contacts = contactRepository.findAll();
+        List<Contact> contacts = db.getAllContacts();
 
         for(Contact c : contacts){
             //Message lastMessageFromC = messageRepository.getLastMessageFrom(c);
@@ -99,14 +88,15 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
     private static final Path UUID_PATH = Paths.get("uuid.txt");
 
-    private static UUID loadOrCreateUUID() {
+    private static UUID loadOrCreateUUID(String session) {
+        Path uuidPath = Paths.get("uuid"+ session +".txt");
         try {
-            if (Files.exists(UUID_PATH)) {
-                return UUID.fromString(Files.readString(UUID_PATH).trim());
+            if (Files.exists(uuidPath)) {
+                return UUID.fromString(Files.readString(uuidPath).trim());
             }
 
             UUID uuid = UUID.randomUUID();
-            Files.writeString(UUID_PATH, uuid.toString());
+            Files.writeString(uuidPath, uuid.toString());
             return uuid;
 
         } catch (IOException | IllegalArgumentException e) {
@@ -116,7 +106,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
 
     private void loadConversationMessagesFrom(UUID conversationID){
-        List<Message> messages = messageRepository.findConversationWithUser(conversationID);
+        List<Message> messages = db.getChatroom(conversationID).getMessages();
 
         for(Message msg : messages){
             ArrayList<ReactionUI> reacts = new ArrayList<>();
@@ -141,7 +131,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
     }
 
-    public void run(String[] args){
+    public void run(String session){
         gui.setActionHandler(action -> {
             System.out.println("[GUI ACTION] " + action);
             switch(action){
@@ -154,17 +144,24 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                     InetAddress localIp = findLocalIpv4()
                             .orElseThrow(() -> new IllegalStateException(
                                     "No suitable IPv4 address found (non-loopback)."));
-                    hostUser = new User(loadOrCreateUUID(), c.requestedPseudo(), User.Type.HOST, localIp, 9999);
-                    discoverer = new NetworkDiscoverer(hostUser, LOG);
+                    hostUser = new User(loadOrCreateUUID(session), c.requestedPseudo(), User.Type.HOST, localIp, DiscoveryPort);
+                    discoverer = new NetworkDiscoverer(hostUser, LOG, DiscoveryPort);
 
                     boolean isConnected = discoverer.connectAs(hostUser.getPseudo());
                     if(!isConnected){
                         gui.apply(new GuiUpdate.ConnectionStateChanged(ConnectionState.ERROR, "Pseudo is already used"));
+                        discoverer.close();
                         return;
                     }
 
                     gui.apply(new GuiUpdate.ConnectionStateChanged(ConnectionState.CONNECTED, "Connection succeed with "+ hostUser.getPseudo()));
 
+                    List<User> users = ContactList.getInstance().getConnectedUsers();
+                    List<Contact> contacts = new ArrayList<>();
+                    for(User u : users){
+                        contacts.add(new Contact(u.getID(), u.getPseudo()));
+                    }
+                    db.updateDB(contacts);
                     loadAllConversations();
                     return;
                 }
@@ -208,7 +205,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
                     // maj de la conv.
                     gui.apply(new GuiUpdate.ConversationUpserted(
-                            new ConversationSummaryUI(t.conversationId(), "A IMPLEMENTER",
+                            new ConversationSummaryUI(t.conversationId(), db.getPseudoFromUUID(UUID.fromString(t.conversationId())),
                                     "[image]", Instant.now(), 0)
                     ));
                 }
@@ -243,7 +240,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
                     //maj de la conv
                     gui.apply(new GuiUpdate.ConversationUpserted(
-                            new ConversationSummaryUI(i.conversationId(), "A implementer",
+                            new ConversationSummaryUI(i.conversationId(), db.getPseudoFromUUID(UUID.fromString(i.conversationId())),
                                     "[image]", Instant.now(), 0)
                     ));
                 }
@@ -284,6 +281,92 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
             }
         });
         gui.start();
+        try {
+            GuiApp.runCli(discoverer, messenger, ContactList.getInstance());
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void runCli(NetworkDiscoverer discoverer, Messenger messenger, ContactList contactList) throws Exception {
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+
+        while (true) {
+            System.out.print("> ");
+            String line = in.readLine();
+            if (line == null) return;
+
+            line = line.trim();
+            if (line.isEmpty()) continue;
+
+            if (line.equals("/help")) {
+                System.out.println("""
+                        Commands:
+                          /who                     list connected users (pseudo + uuid)
+                          /send <uuid> <text...>    send a text message
+                          /pseudo <newPseudo>       request pseudo change
+                          /state                    print discovery state
+                          /quit                     exit
+                        """);
+                continue;
+            }
+
+            if (line.equals("/who")) {
+                contactList.print();
+                continue;
+            }
+
+            if (line.equals("/state")) {
+                System.out.println("Discovery state: " + discoverer.getState());
+                continue;
+            }
+
+            if (line.equals("/quit")) {
+                discoverer.disconnect();
+                return;
+            }
+
+            if (line.startsWith("/pseudo ")) {
+                String newPseudo = line.substring("/pseudo ".length()).trim();
+                if (newPseudo.isEmpty()) {
+                    System.out.println("Usage: /pseudo <newPseudo>");
+                    continue;
+                }
+                boolean ok = discoverer.changePseudo(newPseudo);
+                System.out.println(ok ? "Pseudo accepted: " + newPseudo : "Pseudo rejected.");
+                continue;
+            }
+
+            if (line.startsWith("/send ")) {
+                String rest = line.substring("/send ".length()).trim();
+                int space = rest.indexOf(' ');
+                if (space <= 0) {
+                    System.out.println("Usage: /send <uuid> <text...>");
+                    continue;
+                }
+
+                String uuidStr = rest.substring(0, space).trim();
+                String text = rest.substring(space + 1).trim();
+                if (text.isEmpty()) {
+                    System.out.println("Message is empty.");
+                    continue;
+                }
+
+                UUID target;
+                try {
+                    target = UUID.fromString(uuidStr);
+                } catch (IllegalArgumentException e) {
+                    System.out.println("Invalid UUID: " + uuidStr);
+                    continue;
+                }
+
+                boolean ok = messenger.sendMessage(target, text);
+                System.out.println(ok ? "Sent." : "Failed (unknown peer in ContactList or TCP error).");
+                continue;
+            }
+
+            System.out.println("Unknown command. Type /help");
+        }
     }
 
     private Optional<InetAddress> findLocalIpv4() {
@@ -384,19 +467,15 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
     }
 
     @Override
-    public void onReaction(ReactionMsg msg) {
-    }
-
-    @Override
-    public void onReactionReceived(UUID senderId, long messageId, Reaction reaction) {
-        String key = senderId+"::" +messageId;
+    public void onReactionReceived(ReactionMsg msg) {
+        String key = msg.getOwner()+"::" +msg.getMsgId();
 
         // Map<String, String> myReactions = new HashMap<>();
         String prev = myReactions.get(key);
 
 
-        if (reaction == null) myReactions.remove(key);
-        else myReactions.put(key, reaction.getEmoji());
+        if (msg.getReaction() == null) myReactions.remove(key);
+        else myReactions.put(key, msg.getReaction());
 
         // Rebuild counts (only "me" in this test)
         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -407,12 +486,11 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                 .map(e -> new ReactionUI(e.getKey(), e.getValue()))
                 .toList();
         gui.apply(new GuiUpdate.MessageReactionsUpdated(
-                senderId.toString(),
-                String.valueOf(messageId),
+                msg.getOwner().toString(),
+                msg.getMsgId().toString(),
                 list,
                 now
         ));
-
     }
 
     @Override

@@ -31,11 +31,11 @@ public interface NetworkListener {
      *
      * @param msg decoded connection-init message sent by the peer
      */
-    void onConnectionRequest(ConnectionInitMsg msg);
+    default void onConnectionRequest(ConnectionInitMsg msg){}
 
-    void onNewUserAccepted(ConnectionInitMsg msg);
+    default void onNewUserAccepted(ConnectionInitMsg msg){}
 
-    void onNewUserDenied(ConnectionInitMsg msg);
+    default void onNewUserDenied(ConnectionInitMsg msg){}
 
     /**
      * Called when a peer notifies that it is leaving the network.
@@ -46,7 +46,7 @@ public interface NetworkListener {
      *
      * @param msg decoded disconnection message sent by the peer
      */
-    void onDisconnection(DisconnectionMsg msg);
+    default void onDisconnection(DisconnectionMsg msg){}
 
     /**
      * Called when a peer requests to change its pseudonym (broadcasted or addressed request depending on protocol).
@@ -57,8 +57,20 @@ public interface NetworkListener {
      *
      * @param msg decoded pseudo-change request message sent by the peer
      */
-    void onPseudoChangeRequest(PseudoRequestMsg msg);
+    default void onPseudoChangeRequest(PseudoRequestMsg msg){}
 
+    /**
+     * Calls when a Pseudo change request is received and then Accepted.
+     * @param msg
+     */
+    default void onPseudoValidated(PseudoRequestMsg msg){};
+
+    /**
+     * Calls when a Pseudo change request is received and the denied.
+     *
+     * @param msg
+     */
+    default void onPseudoDenied(PseudoRequestMsg msg){};
 
     /* ================================================================================================================
      * Client-side events (network -> us): responses to an action we previously initiated.
@@ -73,8 +85,7 @@ public interface NetworkListener {
      *
      * @param msg decoded acceptance message received in response to our {@link ConnectionInitMsg}
      */
-    void onConnectionAcceptance(AcceptanceMsg msg);
-
+    default void onConnectionAcceptance(AcceptanceMsg msg){}
     /**
      * Called when our connection request has been rejected (e.g., pseudo already used, policy rejection, etc.).
      *
@@ -84,7 +95,7 @@ public interface NetworkListener {
      *
      * @param msg decoded rejection message received in response to our {@link ConnectionInitMsg}
      */
-    void onConnectionRejection(RejectionMsg msg);
+    default void onConnectionRejection(RejectionMsg msg){}
 
     /**
      * Called when our request to change pseudonym has been accepted.
@@ -95,7 +106,7 @@ public interface NetworkListener {
      *
      * @param msg decoded "valid pseudo" response to our pseudo-change request
      */
-    void onValidPseudo(ValidPseudoMsg msg);
+    default void onValidPseudo(ValidPseudoMsg msg){}
 
     /**
      * Called when our request to change pseudonym has been rejected.
@@ -106,6 +117,6 @@ public interface NetworkListener {
      *
      * @param msg decoded "invalid pseudo" response to our pseudo-change request
      */
-    void onInvalidPseudo(InvalidPseudoMsg msg);
+    default void onInvalidPseudo(InvalidPseudoMsg msg){}
 
 }

@@ -8,7 +8,9 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 
 /**
@@ -170,6 +172,10 @@ public class ContactList implements JSONSerializable {
         this.connectedUsersList.put(pseudo, user);
         notifyUserAdded(user);
         return true;
+    }
+
+    public List<User> getConnectedUsers(){
+        return  this.connectedUsersList.values().stream().collect(Collectors.toList());
     }
 
     /**

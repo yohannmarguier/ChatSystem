@@ -44,6 +44,13 @@ public final class ReactionMsg extends ChatMsg {
         updateJSON();
     }
 
+    public ReactionMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, LocalDate dateStamp, LocalTime timeStamp) {
+        super(msgId, owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+        this.targetMsgId = targetMsgId;
+        this.reaction = reaction;
+        updateJSON();
+    }
+
     @Override
     protected void updateJSON() {
         json.put("targetMsgId", targetMsgId);
@@ -71,6 +78,7 @@ public final class ReactionMsg extends ChatMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with ReactionMsg");
             }
+            UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
@@ -82,6 +90,7 @@ public final class ReactionMsg extends ChatMsg {
             String timeStamp = json.getString("timeStamp");
             try{
                 return new ReactionMsg(
+                        msgId,
                         owner,
                         InetAddress.getByName(targetAddress),
                         targetPort,

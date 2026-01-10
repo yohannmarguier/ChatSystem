@@ -82,9 +82,7 @@ public class MessagingEventManager {
                 case TextMsg e -> l.onTextMessageReceived(e);
                 case ImageMsg e -> l.onImageReceived(e);
                 case ReactionMsg e -> {
-                    l.onReaction(e);
-                    Reaction reaction = parseReaction(e.getReaction());
-                    l.onReactionReceived(e.getOwner(), e.getTargetMsgId(), reaction);
+                    l.onReactionReceived(e);
                 }
             }
         }

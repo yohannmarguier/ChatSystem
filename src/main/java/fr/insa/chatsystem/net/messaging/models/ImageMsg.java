@@ -42,6 +42,12 @@ public final class ImageMsg extends ChatMsg {
         updateJSON();
     }
 
+    public ImageMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
+        super(msgId, owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+        this.blob = blob;
+        updateJSON();
+    }
+
     @Override
     protected void updateJSON() {
         json.put("blob", Base64.getEncoder().encodeToString(blob));
@@ -64,6 +70,7 @@ public final class ImageMsg extends ChatMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with ImageMsg");
             }
+            UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
@@ -75,6 +82,7 @@ public final class ImageMsg extends ChatMsg {
             String timeStamp = json.getString("timeStamp");
             try{
                 return new ImageMsg(
+                        msgId,
                         owner,
                         InetAddress.getByName(targetAddress),
                         targetPort,

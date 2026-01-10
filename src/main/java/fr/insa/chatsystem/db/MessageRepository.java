@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import fr.insa.chatsystem.db.events.DBEventsManager;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
@@ -13,9 +15,11 @@ import fr.insa.chatsystem.db.models.Reaction;
 public class MessageRepository {
 
     private final SQLiteDatabase database;
+    private final DBEventsManager eventsManager;
 
-    public MessageRepository(SQLiteDatabase database) {
+    public MessageRepository(SQLiteDatabase database, DBEventsManager eventsManager) {
         this.database = database;
+        this.eventsManager = eventsManager;
     }
 
     /**
@@ -41,6 +45,12 @@ public class MessageRepository {
             ps.setString(4, direction.name());
             ps.setString(5, Reaction.NONE.name());
             ps.executeUpdate();
+            eventsManager.notifyOnMessageArchived(new Message(
+                    contact.getUserId(),
+                    content,
+                    timestamp,
+                    Direction.RECEIVED
+            ));
         } catch (SQLException e) {
             throw new RuntimeException("Failed to save message", e);
         }
@@ -60,12 +70,12 @@ public class MessageRepository {
         List<Message> messages = new ArrayList<>();
 
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
-            ps.setInt(1, getContactDbId(contact));
+            ps.setString(1, contact.getUserId().toString());
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Message message = new Message(
-                        rs.getLong("id"),
+                        UUID.fromString(rs.getString("id")),
                         rs.getString("content"),
                         LocalDateTime.parse(rs.getString("timestamp")),
                         Direction.valueOf(rs.getString("direction"))
@@ -97,6 +107,7 @@ public class MessageRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     messages.add(new Message(
+                            contactID,
                             rs.getString("content"),
                             LocalDateTime.parse(rs.getString("timestamp")),
                             Direction.valueOf(rs.getString("direction"))
@@ -135,15 +146,16 @@ public class MessageRepository {
         );
     }
 
-    public void updateReaction(long messageId, Reaction reaction) {
+    public void updateReaction(UUID messageId, Reaction reaction) {
         if (reaction == null) {
             throw new IllegalArgumentException("reaction must not be null");
         }
         String sql = "UPDATE message SET reaction = ? WHERE id = ?";
         try (PreparedStatement ps = database.getConnection().prepareStatement(sql)) {
             ps.setString(1, reaction.name());
-            ps.setLong(2, messageId);
+            ps.setString(2, messageId.toString());
             ps.executeUpdate();
+            eventsManager.notifyOnReactionArchived(reaction);
         } catch (SQLException e) {
             throw new RuntimeException("Failed to update reaction", e);
         }
@@ -170,7 +182,7 @@ public class MessageRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Message message = new Message(
-                            rs.getLong("id"),
+                            UUID.fromString(rs.getString("id")),
                             rs.getString("content"),
                             LocalDateTime.parse(rs.getString("timestamp")),
                             Direction.valueOf(rs.getString("direction"))

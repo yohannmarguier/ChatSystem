@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Logical chatroom representing a 1-to-1 conversation with a single contact.
@@ -35,39 +36,39 @@ public class Chatroom {
     /**
      * Add a sent message (local user).
      */
-    public void addSentMessage(String content) {
-        addSentMessage(content, LocalDateTime.now());
+    public void addSentMessage(UUID msgId, String content) {
+        addSentMessage(msgId, content, LocalDateTime.now());
     }
 
     /**
      * Add a sent message using the provided timestamp.
      */
-    public void addSentMessage(String content, LocalDateTime timestamp) {
-        addMessage(content, Direction.SENT, timestamp);
+    public void addSentMessage(UUID msgId, String content, LocalDateTime timestamp) {
+        addMessage(msgId, content, Direction.SENT, timestamp);
     }
 
     /**
      * Add a received message (remote contact).
      */
-    public void addReceivedMessage(String content) {
-        addReceivedMessage(content, LocalDateTime.now());
+    public void addReceivedMessage(UUID msgId, String content) {
+        addReceivedMessage(msgId, content, LocalDateTime.now());
     }
 
     /**
      * Add a received message using the provided timestamp.
      */
-    public void addReceivedMessage(String content, LocalDateTime timestamp) {
-        addMessage(content, Direction.RECEIVED, timestamp);
+    public void addReceivedMessage(UUID msgId, String content, LocalDateTime timestamp) {
+        addMessage(msgId, content, Direction.RECEIVED, timestamp);
     }
 
-    private void addMessage(String content, Direction direction, LocalDateTime timestamp) {
-        messages.add(new Message(content, timestamp, direction));
+    private void addMessage(UUID msgId, String content, Direction direction, LocalDateTime timestamp) {
+        messages.add(new Message(msgId, content, timestamp, direction));
     }
 
-    public void reactToMessage(long messageId, Reaction reaction) {
+    public void reactToMessage(UUID messageId, Reaction reaction) {
         Objects.requireNonNull(reaction, "reaction");
 
-        Message message = findMessageById(messageId);
+        Message message = findMessageByUUId(messageId);
         if (message == null) {
             throw new IllegalArgumentException("Message not found: " + messageId);
         }
@@ -76,7 +77,7 @@ public class Chatroom {
         message.setReaction(reaction);
     }
 
-    private Message findMessageById(long messageId) {
+    private Message findMessageByUUId(UUID messageId) {
         for (Message message : messages) {
             if (message.getId() == messageId) {
                 return message;

@@ -1,4 +1,4 @@
-package fr.insa.chatsystem;
+package fr.insa.chatsystem.tempapps;
 
 import fr.insa.chatsystem.net.transport.tcp.controllers.InterfaceTCP;
 import fr.insa.chatsystem.net.transport.tcp.events.TCPListener;

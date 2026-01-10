@@ -2,16 +2,17 @@ package fr.insa.chatsystem.db.models;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.UUID;
 
 public class Message {
 
-    private final long id;
+    private final UUID id;
     private final String content;
     private final LocalDateTime timestamp;
     private final Direction direction;
     private Reaction reaction;
 
-    public Message(long id, String content, LocalDateTime timestamp, Direction direction) {
+    public Message(UUID id, String content, LocalDateTime timestamp, Direction direction) {
         this.id = id;
         this.content = content;
         this.timestamp = timestamp;
@@ -19,11 +20,7 @@ public class Message {
         this.reaction = Reaction.NONE;
     }
 
-    public Message(String content, LocalDateTime timestamp, Direction direction) {
-        this(-1L, content, timestamp, direction);
-    }
-
-    public long getId() {
+    public UUID getId() {
         return id;
     }
 

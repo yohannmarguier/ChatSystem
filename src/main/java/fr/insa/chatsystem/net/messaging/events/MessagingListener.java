@@ -30,16 +30,7 @@ public interface MessagingListener {
      *
      * @param msg decoded message (never null)
      */
-    void onReaction(ReactionMsg msg);
-
-    /**
-     * Called when a reaction message is received (typed payload).
-     *
-     * @param senderId message sender (never null)
-     * @param messageId id of the message being reacted to
-     * @param reaction reaction enum (never null)
-     */
-    void onReactionReceived(UUID senderId, long messageId, Reaction reaction);
+    void onReactionReceived(ReactionMsg msg);
 
     /**
      * Called when an image message is received.

@@ -18,4 +18,16 @@ public enum Reaction {
     public String getEmoji() {
         return emoji;
     }
+
+    public static Reaction from(String emoji) {
+        switch (emoji) {
+            case "❤️" : return HEART;
+            case "😂" : return LOL;
+            case "👍" : return UP;
+            case "👎" : return DOWN;
+            case "😮" : return OMG;
+            case "🥲" :  return SAD;
+            default: return NONE;
+        }
+    }
 }

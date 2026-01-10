@@ -13,8 +13,9 @@ public class SQLiteDatabase {
     private static final String DB_URL = "jdbc:sqlite:chat.db";
     private final Connection connection;
 
-    public SQLiteDatabase() throws SQLException {
-        this.connection = DriverManager.getConnection(DB_URL);
+    public SQLiteDatabase(String session) throws SQLException {
+        String db_path = "jdbc:sqlite:chat"+session+".db";
+        this.connection = DriverManager.getConnection(db_path);
         initSchema();
     }
 

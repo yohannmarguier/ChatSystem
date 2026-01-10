@@ -3,6 +3,7 @@ package fr.insa.chatsystem.db.models;
 import java.util.UUID;
 
 public class Contact {
+
     private final UUID userId;
     private String username;
 

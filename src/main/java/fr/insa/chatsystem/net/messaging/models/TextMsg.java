@@ -42,6 +42,12 @@ public final class TextMsg extends ChatMsg {
         updateJSON();
     }
 
+    public TextMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, LocalDate dateStamp, LocalTime timeStamp) {
+        super(msgId, owner, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+        this.content = content;
+        updateJSON();
+    }
+
     @Override
     protected void updateJSON() {
         json.put("content", content);
@@ -64,6 +70,7 @@ public final class TextMsg extends ChatMsg {
                 // the json do not correspond to a ConnectionMsg
                 throw new IllegalArgumentException("Invalid JSON : the json type do not match with TextMsg");
             }
+            UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
@@ -74,6 +81,7 @@ public final class TextMsg extends ChatMsg {
             String timeStamp = json.getString("timeStamp");
             try{
                 return new TextMsg(
+                        msgId,
                         owner,
                         InetAddress.getByName(targetAddress),
                         targetPort,

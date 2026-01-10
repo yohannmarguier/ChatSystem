@@ -18,13 +18,9 @@ public class MessagingView implements MessagingListener {
     }
 
     @Override
-    public void onReaction(ReactionMsg msg) {
+    public void onReactionReceived(ReactionMsg msg) {
         // Reaction details are logged in onReactionReceived.
-    }
-
-    @Override
-    public void onReactionReceived(UUID senderId, long messageId, Reaction reaction) {
-        System.out.println("Reaction received from " + senderId + " on message " + messageId + ": " + reaction);
+        System.out.println("Reaction received from " + msg.getOwner().toString() + " on message " + msg.getMsgId().toString() + ": " + msg.getReaction());
     }
 
     @Override
