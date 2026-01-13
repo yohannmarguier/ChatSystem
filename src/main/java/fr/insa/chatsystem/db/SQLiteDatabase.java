@@ -34,7 +34,7 @@ public class SQLiteDatabase {
             // Stores message history (1-to-1 conversations)
             st.executeUpdate("""
                 CREATE TABLE IF NOT EXISTS message (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id TEXT PRIMARY KEY,
                     contact_id TEXT NOT NULL,
                     content TEXT NOT NULL,
                     timestamp TEXT NOT NULL,

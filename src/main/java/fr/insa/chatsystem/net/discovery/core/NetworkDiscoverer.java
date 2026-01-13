@@ -215,6 +215,10 @@ public final class NetworkDiscoverer implements AutoCloseable {
         cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
     }
 
+    public boolean isConnected(){
+        return cxt.getDiscoveryState() == DiscoveryState.CONNECTED;
+    }
+
     /**
      * Request a pseudo change.
      *

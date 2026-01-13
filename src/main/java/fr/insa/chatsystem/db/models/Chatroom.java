@@ -14,12 +14,12 @@ import java.util.UUID;
  */
 public class Chatroom {
 
-    private final Contact contact;
+    private final UUID contactID;
     private final MessageRepository messageRepository;
     private final List<Message> messages;
 
-    public Chatroom(Contact contact, MessageRepository messageRepository) {
-        this.contact = contact;
+    public Chatroom(UUID contactID, MessageRepository messageRepository) {
+        this.contactID = contactID;
         this.messageRepository = messageRepository;
         this.messages = new ArrayList<>();
     }
@@ -30,7 +30,7 @@ public class Chatroom {
      */
     public void loadHistory() {
         messages.clear();
-        messages.addAll(messageRepository.findMessagesByContact(contact));
+        messages.addAll(messageRepository.findMessagesByUUID(contactID));
     }
 
     /**
@@ -86,8 +86,8 @@ public class Chatroom {
         return null;
     }
 
-    public Contact getContact() {
-        return contact;
+    public UUID getContactId() {
+        return contactID;
     }
 
     /**

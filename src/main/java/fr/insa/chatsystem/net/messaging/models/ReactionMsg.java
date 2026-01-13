@@ -1,6 +1,6 @@
 package fr.insa.chatsystem.net.messaging.models;
 
-import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.messaging.api.MessagingContext;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -8,7 +8,6 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Base64;
 import java.util.UUID;
 
 /**
@@ -23,7 +22,7 @@ import java.util.UUID;
  */
 public final class ReactionMsg extends ChatMsg {
 
-    private final int targetMsgId;
+    private final UUID targetMsgId;
     private final String reaction;
 
     /**
@@ -37,15 +36,34 @@ public final class ReactionMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ReactionMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, LocalDate dateStamp, LocalTime timeStamp) {
-        super(owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public ReactionMsg(UUID owner,
+                       UUID targetID,
+                       InetAddress targetAddress,
+                       int targetPort,
+                       InetAddress ownerAddress,
+                       int ownerPort,
+                       UUID targetMsgId,
+                       String reaction,
+                       LocalDate dateStamp,
+                       LocalTime timeStamp) {
+        super(owner, targetID, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.targetMsgId = targetMsgId;
         this.reaction = reaction;
         updateJSON();
     }
 
-    public ReactionMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, int targetMsgId, String reaction, LocalDate dateStamp, LocalTime timeStamp) {
-        super(msgId, owner, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public ReactionMsg(UUID msgId,
+                       UUID owner,
+                       UUID targetID,
+                       InetAddress targetAddress,
+                       int targetPort,
+                       InetAddress ownerAddress,
+                       int ownerPort,
+                       UUID targetMsgId,
+                       String reaction,
+                       LocalDate dateStamp,
+                       LocalTime timeStamp) {
+        super(msgId, owner, targetID, ChatMsgType.REACTION_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.targetMsgId = targetMsgId;
         this.reaction = reaction;
         updateJSON();
@@ -59,10 +77,10 @@ public final class ReactionMsg extends ChatMsg {
 
     @Override
     public void handle(MessagingContext cxt) {
-        cxt.getEventManager().notify(this);
+        cxt.getEventManager().notifyReceiving(this);
     }
 
-    public int getTargetMsgId() {
+    public UUID getTargetMsgId() {
         return targetMsgId;
     }
 
@@ -80,11 +98,12 @@ public final class ReactionMsg extends ChatMsg {
             }
             UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
+            UUID targetID = UUID.fromString(json.getString("targetID"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
             int ownerPort = json.getInt("ownerPort");
-            int targetMsgId = json.getInt("targetMsgId");
+            UUID targetMsgId = UUID.fromString(json.getString("targetMsgId"));
             String reaction = json.getString("reaction");
             String dateStamp = json.getString("dateStamp");
             String timeStamp = json.getString("timeStamp");
@@ -92,6 +111,7 @@ public final class ReactionMsg extends ChatMsg {
                 return new ReactionMsg(
                         msgId,
                         owner,
+                        targetID,
                         InetAddress.getByName(targetAddress),
                         targetPort,
                         InetAddress.getByName(ownerAddress),

@@ -101,7 +101,8 @@ public final class MessageBubbleView extends JPanel {
                 Window owner = SwingUtilities.getWindowAncestor(bubble);
                 if (owner == null) return;
 
-                ReactionPopup popup = new ReactionPopup(owner, m, (msgId, emojiOrNull) -> onReact.onReact(msgId, emojiOrNull));
+                ReactionPopup popup = new ReactionPopup(owner, m, (msgId, emojiOrNull) ->
+                        onReact.onReact(msgId, emojiOrNull));
 
                 // show near cursor (screen coords)
                 Point p = e.getLocationOnScreen();

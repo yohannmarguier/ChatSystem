@@ -7,12 +7,14 @@ import fr.insa.chatsystem.db.controllers.ChatroomController;
 import fr.insa.chatsystem.db.events.DBEventsManager;
 import fr.insa.chatsystem.db.models.Chatroom;
 import fr.insa.chatsystem.db.models.Contact;
+import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
 import fr.insa.chatsystem.net.discovery.events.NetworkListener;
 import fr.insa.chatsystem.net.discovery.events.models.*;
-import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.api.Messenger;
 
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,6 +47,18 @@ public class DBFacade implements NetworkListener {
         }
     }
 
+    public Chatroom openChatroom(UUID uuid) {
+        return controller.openChat(uuid);
+    }
+
+    public void saveSentMessage(UUID msgId, UUID contactId, String message) {
+        messageRepository.saveMessage(msgId, contactId, message, Direction.SENT);
+    }
+
+    public void sendReceivedMessage(UUID msgId, UUID contactId, String message) {
+        messageRepository.saveMessage(msgId, contactId, message, Direction.RECEIVED);
+    }
+
     public List<Contact> getAllContacts(){
         return contactRepository.findAll();
     }
@@ -53,8 +67,8 @@ public class DBFacade implements NetworkListener {
         return controller.openChat(chatroomID);
     }
 
-    public Message getLastMessageFrom(Contact contact){
-        return messageRepository.getLastMessageFrom(contact);
+    public Message getLastMessageFrom(UUID contactId){
+        return messageRepository.getLastMessageFrom(contactId);
     }
 
     @Override
@@ -83,7 +97,7 @@ public class DBFacade implements NetworkListener {
         Contact contact =  contactRepository.findByUserId(id).orElseGet(
                 () -> new Contact(
                         UUID.randomUUID(),
-                        "ERROR PSEUDO USER FROM UUID"
+                        "ERROR PSEUDO USER FROM UUID: This user has no pseudo stored"
                 )
         );
         return contact.getUsername();

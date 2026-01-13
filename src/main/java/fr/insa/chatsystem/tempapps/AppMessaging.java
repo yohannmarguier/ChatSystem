@@ -3,7 +3,7 @@ package fr.insa.chatsystem.tempapps;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
-import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.api.Messenger;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 

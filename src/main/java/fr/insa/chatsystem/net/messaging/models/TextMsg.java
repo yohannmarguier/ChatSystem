@@ -1,8 +1,6 @@
 package fr.insa.chatsystem.net.messaging.models;
 
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.discovery.events.models.ConnectionInitMsg;
-import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.messaging.api.MessagingContext;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -36,14 +34,14 @@ public final class TextMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public TextMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, LocalDate dateStamp, LocalTime timeStamp) {
-        super(owner, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public TextMsg(UUID owner, UUID targetID,  InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, LocalDate dateStamp, LocalTime timeStamp) {
+        super(owner, targetID, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.content = content;
         updateJSON();
     }
 
-    public TextMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, LocalDate dateStamp, LocalTime timeStamp) {
-        super(msgId, owner, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public TextMsg(UUID msgId, UUID owner, UUID targetID, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, String content, LocalDate dateStamp, LocalTime timeStamp) {
+        super(msgId, owner, targetID, ChatMsgType.TEXT_MSG,targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.content = content;
         updateJSON();
     }
@@ -55,7 +53,7 @@ public final class TextMsg extends ChatMsg {
 
     @Override
     public void handle(MessagingContext cxt) {
-        cxt.getEventManager().notify(this);
+        cxt.getEventManager().notifyReceiving(this);
     }
 
     public String getContent() {
@@ -72,6 +70,7 @@ public final class TextMsg extends ChatMsg {
             }
             UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
+            UUID targetID = UUID.fromString(json.getString("targetID"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
@@ -83,6 +82,7 @@ public final class TextMsg extends ChatMsg {
                 return new TextMsg(
                         msgId,
                         owner,
+                        targetID,
                         InetAddress.getByName(targetAddress),
                         targetPort,
                         InetAddress.getByName(ownerAddress),

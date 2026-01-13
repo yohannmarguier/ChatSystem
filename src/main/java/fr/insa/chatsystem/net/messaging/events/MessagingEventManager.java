@@ -75,7 +75,7 @@ public class MessagingEventManager {
      * @param msg decoded message to dispatch
      * @throws NullPointerException if msg is null
      */
-    public void notify(ChatMsg msg) {
+    public void notifyReceiving(ChatMsg msg) {
         Objects.requireNonNull(msg, "msg");
         for (MessagingListener l : listeners) {
             switch (msg) {
@@ -83,6 +83,19 @@ public class MessagingEventManager {
                 case ImageMsg e -> l.onImageReceived(e);
                 case ReactionMsg e -> {
                     l.onReactionReceived(e);
+                }
+            }
+        }
+    }
+
+    public void notifySending(ChatMsg msg) {
+        Objects.requireNonNull(msg, "msg");
+        for (MessagingListener l : listeners) {
+            switch (msg) {
+                case TextMsg e -> l.onTextMessageSent(e);
+                case ImageMsg e -> l.onImageSent(e);
+                case ReactionMsg e -> {
+                    l.onReactionSent(e);
                 }
             }
         }

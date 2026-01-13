@@ -1,6 +1,6 @@
 package fr.insa.chatsystem.net.messaging.models;
 
-import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.messaging.api.MessagingContext;
 import fr.insa.chatsystem.net.message.NetMsg;
 import fr.insa.chatsystem.utils.DeterministicUUID;
 
@@ -21,6 +21,7 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
 {
 
     private final UUID msgId;
+    private final UUID targetID;
     private final LocalDate dateStamp;
     private final LocalTime timeStamp;
 
@@ -35,22 +36,26 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ChatMsg(UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
+    public ChatMsg(UUID owner, UUID targetID, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
         super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
+        this.targetID = targetID;
         this.msgId = DeterministicUUID.from(owner, dateStamp, timeStamp);
         this.dateStamp = dateStamp;
         this.timeStamp = timeStamp;
         json.put("msgId", msgId);
+        json.put("targetID", targetID);
         json.put("dateStamp", dateStamp.toString());
         json.put("timeStamp", timeStamp.toString());
     }
 
-    public ChatMsg(UUID msgId, UUID owner, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
+    public ChatMsg(UUID msgId, UUID owner, UUID targetID, ChatMsgType type, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, LocalDate dateStamp, LocalTime timeStamp) {
         super(owner, type, targetAddress, targetPort, ownerAddress, ownerPort);
         this.msgId = msgId;
+        this.targetID = targetID;
         this.dateStamp = dateStamp;
         this.timeStamp = timeStamp;
         json.put("msgId", msgId);
+        json.put("targetID", targetID);
         json.put("dateStamp", dateStamp.toString());
         json.put("timeStamp", timeStamp.toString());
     }
@@ -86,5 +91,9 @@ public abstract sealed class ChatMsg extends NetMsg<ChatMsgType>
 
     public LocalTime getTimeStamp() {
         return timeStamp;
+    }
+
+    public UUID getTargetID() {
+        return targetID;
     }
 }

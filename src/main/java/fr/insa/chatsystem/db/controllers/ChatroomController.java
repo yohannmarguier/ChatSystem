@@ -5,9 +5,7 @@ import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
 import fr.insa.chatsystem.db.events.DBEventsManager;
 import fr.insa.chatsystem.db.models.*;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
-import fr.insa.chatsystem.net.messaging.Messenger;
+import fr.insa.chatsystem.net.messaging.api.Messenger;
 import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
@@ -48,33 +46,20 @@ public class ChatroomController implements MessagingListener {
     }
 
     /**
-     * Open (or retrieve) a chatroom for a given contact.
+     * Open (or retrieve) a chatroom for a given contact id.
      */
-    public Chatroom openChat(Contact contact) {
-        contactRepository.upsertContact(contact);
-
-        return chatrooms.computeIfAbsent(
-            contact.getUserId(),
-            id -> {
-                Chatroom chatroom = new Chatroom(contact, messageRepository);
-                chatroom.loadHistory();
-                return chatroom;
-            }
-        );
-    }
-
     public Chatroom openChat(UUID contactID) {
         return chatrooms.computeIfAbsent(
                 contactID,
                 id -> {
-                    Chatroom chatroom = new Chatroom(new Contact(contactID, "MOCK-PSEUDO(DONT PUT IN DB OR USE IT)"), messageRepository);
+                    Chatroom chatroom = new Chatroom(contactID, messageRepository);
                     chatroom.loadHistory();
                     return chatroom;
                 }
         );
     }
 
-    /**
+    /**D
      * Send a message to a contact.
      */
 //    public void sendMessage(Contact contact, String content) {
@@ -98,36 +83,28 @@ public class ChatroomController implements MessagingListener {
      */
     @Override
     public void onTextMessageReceived(TextMsg msg) {
+        Chatroom chatroom = openChat(msg.getOwner());
+        LocalDateTime timestamp = LocalDateTime.of(msg.getDateStamp(), msg.getTimeStamp());
 
-        UUID owner = msg.getOwner();
-        Contact contact = contactRepository
-            .findByUserId(owner)
-            .orElseGet(() -> {
-                throw new RuntimeException("Contact with id " + msg.getOwner() + " not found while a text message has " +
-                        "been received from it.");
-            });
-
-        Chatroom chatroom = openChat(contact);
-        LocalDateTime timestamp = LocalDateTime.now();
-
-        messageRepository.saveMessage(contact, msg.getContent(), Direction.RECEIVED, timestamp);
+        messageRepository.saveMessage(msg.getMsgId(), msg.getOwner(), msg.getContent(), Direction.RECEIVED, LocalDateTime.now());
         chatroom.addReceivedMessage(msg.getMsgId(),msg.getContent(), timestamp);
 
         // GUI notification can be triggered here if needed
     }
 
     @Override
+    public void onTextMessageSent(TextMsg msg) {
+        Chatroom chatroom = openChat(msg.getOwner());
+        LocalDateTime timestamp = LocalDateTime.of(msg.getDateStamp(), msg.getTimeStamp());
+
+        messageRepository.saveMessage(msg.getMsgId(), msg.getTargetID(), msg.getContent(), Direction.SENT, timestamp);
+        chatroom.addReceivedMessage(msg.getMsgId(),msg.getContent(), timestamp);
+    }
+
+    @Override
     public void onReactionReceived(ReactionMsg msg) {
         // Reactions are handled via onReactionReceived to avoid duplicate processing.
-        Contact contact = contactRepository.findByUserId(msg.getOwner()).orElseGet(
-                () -> {
-                    // should never Appeared
-                    throw new RuntimeException("Contact with id " + msg.getOwner() + " not found while a reaction has " +
-                            "been received from it.");
-                }
-        );
-
-        Chatroom chatroom = openChat(contact);
+        Chatroom chatroom = openChat(msg.getOwner());
         chatroom.loadHistory();
         try {
             Reaction react = Reaction.from(msg.getReaction());
@@ -135,6 +112,11 @@ public class ChatroomController implements MessagingListener {
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
+    }
+
+    @Override
+    public void onReactionSent(ReactionMsg msg) {
+
     }
 
 //    @Override
@@ -161,6 +143,11 @@ public class ChatroomController implements MessagingListener {
     @Override
     public void onImageReceived(ImageMsg msg) {
         // Image handling is out of scope for text chat history
+    }
+
+    @Override
+    public void onImageSent(ImageMsg msg) {
+
     }
 
     private static Reaction parseReaction(String raw) {

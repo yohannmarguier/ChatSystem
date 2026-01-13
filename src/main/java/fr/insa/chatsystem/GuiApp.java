@@ -1,22 +1,14 @@
 package fr.insa.chatsystem;
 
-import fr.insa.chatsystem.db.ContactRepository;
-import fr.insa.chatsystem.db.MessageRepository;
-import fr.insa.chatsystem.db.SQLiteDatabase;
 import fr.insa.chatsystem.db.api.DBFacade;
-import fr.insa.chatsystem.db.controllers.ChatroomController;
-import fr.insa.chatsystem.db.models.Contact;
-import fr.insa.chatsystem.db.models.Direction;
-import fr.insa.chatsystem.db.models.Message;
-import fr.insa.chatsystem.db.models.Reaction;
+import fr.insa.chatsystem.db.models.*;
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
-import fr.insa.chatsystem.net.messaging.Messenger;
-import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
+import fr.insa.chatsystem.net.messaging.api.Messenger;
 import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
@@ -36,7 +28,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.SQLException;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.*;
 
 public class GuiApp implements MessagingListener, ContactList.Listener{
@@ -56,15 +47,33 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
     private final static int DiscoveryPort = 8888;
     private final Logger LOG = LogManager.getLogger(GuiApp.class);
 
+    private Chatroom selectedChatroom;
+
     public GuiApp(String session) throws SQLException {
         messenger.subscribe(this);
         ContactList.getInstance().subscribe(this);
-
+        selectedChatroom = null;
         try {
             this.db = new DBFacade(messenger, session);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+
+
+    private void setShutdownHook(){
+        // disconnection
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(() -> {
+                    try {
+                        messenger.close();
+                        discoverer.disconnect();
+                    } catch (Exception e) {
+                        LOG.warn("Error during shutdown disconnect", e);
+                    }
+                })
+        );
     }
 
     private void loadAllConversations(){
@@ -136,6 +145,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
             System.out.println("[GUI ACTION] " + action);
             switch(action){
                 case GuiAction.Connect c -> {
+
                     if (c.requestedPseudo().isBlank()) {
                         gui.apply(new GuiUpdate.ConnectionStateChanged(ConnectionState.ERROR, "Pseudo required"));
                         return;
@@ -172,42 +182,18 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                         incomingTimer = null;
                     }
                     System.out.println("=> Core received Disconnect. (stop networking / cleanup here)");
-                    discoverer.disconnect();
-                    return;
+                    if(discoverer != null && discoverer.isConnected()){
+                        discoverer.disconnect();
+                        messenger.close();
+                    }
                 }
                 case GuiAction.SendText t ->{
                     // creation of the message
-                    String msgId = "local-" + System.nanoTime();
-                    gui.apply(new GuiUpdate.MessageAppended(
-                            t.conversationId(),
-                            textMsg(msgId, t.conversationId(), true, t.text(), false, null)
-                    ));
 
                     // sending of the message
                     boolean succeed = messenger.sendMessage(UUID.fromString(t.conversationId()), t.text());
 
-                    // display the success or the fail
-                    if(succeed){
-                        gui.apply(new GuiUpdate.MessageDeliveryUpdated(
-                                t.conversationId(),
-                                msgId,
-                                true,
-                                null
-                        ));
-                    }else{
-                        gui.apply(new GuiUpdate.MessageDeliveryUpdated(
-                                t.conversationId(),
-                                msgId,
-                                false,
-                                "Network Error"
-                        ));
-                    }
 
-                    // maj de la conv.
-                    gui.apply(new GuiUpdate.ConversationUpserted(
-                            new ConversationSummaryUI(t.conversationId(), db.getPseudoFromUUID(UUID.fromString(t.conversationId())),
-                                    "[image]", Instant.now(), 0)
-                    ));
                 }
                 case GuiAction.SendImage i -> {
                     //creation of the image
@@ -250,7 +236,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                     // Map<String, String> myReactions = new HashMap<>();
                     String prev = myReactions.get(key);
 
-                    boolean succeed = messenger.reactToMsg(UUID.fromString(r.conversationId()), Integer.parseInt(r.messageId()), r.emojiOrNull());
+                    boolean succeed = messenger.reactToMsg(UUID.fromString(r.conversationId()), UUID.fromString(r.messageId()), r.emojiOrNull());
                     if(succeed){
                         if (r.emojiOrNull() == null) myReactions.remove(key);
                         else myReactions.put(key, r.emojiOrNull());
@@ -271,12 +257,10 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                         ));
                     }
                 }
-
-
                 case GuiAction.SelectConversation c-> {
                     gui.apply(new GuiUpdate.ConversationSelected(c.conversationId()));
                     loadConversationMessagesFrom(UUID.fromString(c.conversationId()));
-                    return;
+                    selectedChatroom = db.openChatroom(UUID.fromString(c.conversationId()));
                 }
             }
         });
@@ -455,7 +439,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                 new GuiUpdate.MessageAppended(
                         msg.getOwner().toString(),
                         textMsg(
-                                UUID.randomUUID().toString(),
+                                msg.getMsgId().toString(),
                                 msg.getOwner().toString(),
                                 false,
                                 msg.getContent(),
@@ -464,11 +448,44 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                         )
                 )
         );
+        //db.sendReceivedMessage(msg.getOwner(), msg.getContent());
+    }
+
+    @Override
+    public void onTextMessageSent(TextMsg msg) {
+        gui.apply(new GuiUpdate.MessageAppended(
+                msg.getTargetID().toString(),
+                textMsg(msg.getMsgId().toString(),msg.getTargetID().toString(), true, msg.getContent(), false, null)
+        ));
+
+        boolean succeed = true;
+        // display the success or the fail
+        if(succeed){
+            gui.apply(new GuiUpdate.MessageDeliveryUpdated(
+                    msg.getTargetID().toString(),
+                    msg.getMsgId().toString(),
+                    true,
+                    null
+            ));
+        }else{
+            gui.apply(new GuiUpdate.MessageDeliveryUpdated(
+                    msg.getTargetID().toString(),
+                    msg.getMsgId().toString(),
+                    false,
+                    "Network Error"
+            ));
+        }
+
+        // maj de la conv.
+        gui.apply(new GuiUpdate.ConversationUpserted(
+                new ConversationSummaryUI(msg.getTargetID().toString(), db.getPseudoFromUUID(msg.getMsgId()),
+                        "[image]", Instant.now(), 0)
+        ));
     }
 
     @Override
     public void onReactionReceived(ReactionMsg msg) {
-        String key = msg.getOwner()+"::" +msg.getMsgId();
+        String key = msg.getOwner().toString()+"::" +msg.getMsgId().toString();
 
         // Map<String, String> myReactions = new HashMap<>();
         String prev = myReactions.get(key);
@@ -487,14 +504,24 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                 .toList();
         gui.apply(new GuiUpdate.MessageReactionsUpdated(
                 msg.getOwner().toString(),
-                msg.getMsgId().toString(),
+                msg.getTargetMsgId().toString(),
                 list,
                 now
         ));
     }
 
     @Override
+    public void onReactionSent(ReactionMsg msg) {
+
+    }
+
+    @Override
     public void onImageReceived(ImageMsg msg) {
+
+    }
+
+    @Override
+    public void onImageSent(ImageMsg msg) {
 
     }
 

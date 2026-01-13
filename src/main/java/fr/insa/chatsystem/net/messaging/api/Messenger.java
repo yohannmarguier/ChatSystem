@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.messaging;
+package fr.insa.chatsystem.net.messaging.api;
 
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.discovery.models.User;
@@ -9,6 +9,7 @@ import fr.insa.chatsystem.net.messaging.models.ChatMsg;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.net.messaging.view.MessagingView;
 import fr.insa.chatsystem.net.transport.tcp.controllers.InterfaceTCP;
 import fr.insa.chatsystem.net.transport.tcp.models.ConnectionInfo;
 import fr.insa.chatsystem.net.transport.tcp.models.TCPFrame;
@@ -18,9 +19,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Objects;
 import java.util.UUID;
-import fr.insa.chatsystem.net.discovery.events.NetworkListener;
-
-import java.util.Objects;
 
 /**
  * Facade of the Messaging layer.
@@ -98,6 +96,7 @@ public class Messenger {
         User hostUser = cxt.getContactList().getHostUser();
         TextMsg textMsg = new TextMsg(
                 hostUser.getID(),
+                targetUser.getID(),
                 targetUser.getAddress(),
                 targetUser.getPort(),
                 hostUser.getAddress(),
@@ -106,6 +105,7 @@ public class Messenger {
                 LocalDate.now(),
                 LocalTime.now()
                 );
+        System.out.println(textMsg);
         try {
             cxt.getTransportService().send(connectionID, new TCPFrame("text", textMsg.toJSONString().getBytes()));
         } catch (IOException e) {
@@ -113,6 +113,7 @@ public class Messenger {
             return false;
         }
         cxt.getTransportService().disconnect(connectionID);
+        cxt.getEventManager().notifySending(textMsg);
         return true;
     }
 
@@ -125,8 +126,7 @@ public class Messenger {
      * @return true if accepted for sending, false otherwise
      * @throws NullPointerException if reaction is null
      */
-    public boolean reactToMsg(UUID targetUserId, int msgId, String reaction) {
-        java.util.Objects.requireNonNull(reaction, "reaction");
+    public boolean reactToMsg(UUID targetUserId, UUID targetMsgId, String reaction) {
         User targetUser = cxt.getContactList().getUserFromUUID(targetUserId);
         // connection
         UUID connectionID = null;
@@ -140,11 +140,12 @@ public class Messenger {
         User hostUser = cxt.getContactList().getHostUser();
         ReactionMsg reactionMsg = new ReactionMsg(
                 hostUser.getID(),
+                targetUser.getID(),
                 targetUser.getAddress(),
                 targetUser.getPort(),
                 hostUser.getAddress(),
                 hostUser.getPort(),
-                msgId,
+                targetMsgId,
                 reaction,
                 LocalDate.now(),
                 LocalTime.now()
@@ -155,6 +156,7 @@ public class Messenger {
             return false;
         }
         cxt.getTransportService().disconnect(connectionID);
+        cxt.getEventManager().notifySending(reactionMsg);
         return true;
     }
 
@@ -188,6 +190,7 @@ public class Messenger {
         User hostUser = cxt.getContactList().getHostUser();
         ImageMsg imgMsg = new ImageMsg(
                 hostUser.getID(),
+                targetUser.getID(),
                 targetUser.getAddress(),
                 targetUser.getPort(),
                 hostUser.getAddress(),
@@ -202,6 +205,7 @@ public class Messenger {
             return false;
         }
         cxt.getTransportService().disconnect(connectionID);
+        cxt.getEventManager().notifySending(imgMsg);
         return true;
     }
 

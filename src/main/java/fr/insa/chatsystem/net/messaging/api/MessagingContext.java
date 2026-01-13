@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.messaging;
+package fr.insa.chatsystem.net.messaging.api;
 
 import fr.insa.chatsystem.net.discovery.models.ContactList;
 import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;

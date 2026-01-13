@@ -5,6 +5,7 @@
 //import fr.insa.chatsystem.db.MessageRepository;
 //import fr.insa.chatsystem.db.SQLiteDatabase;
 //import fr.insa.chatsystem.db.controllers.ChatroomController;
+//import fr.insa.chatsystem.db.events.DBEventsManager;
 //import fr.insa.chatsystem.db.models.Chatroom;
 //import fr.insa.chatsystem.db.models.Contact;
 //import fr.insa.chatsystem.db.models.Reaction;
@@ -12,7 +13,7 @@
 //import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 //import fr.insa.chatsystem.net.discovery.models.ContactList;
 //import fr.insa.chatsystem.net.discovery.models.User;
-//import fr.insa.chatsystem.net.messaging.Messenger;
+//import fr.insa.chatsystem.net.messaging.api.Messenger;
 //import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
 //import fr.insa.chatsystem.net.messaging.models.TextMsg;
 //import org.apache.logging.log4j.LogManager;
@@ -110,14 +111,16 @@
 //
 //        // Messaging + persistence wiring for chatrooms.
 //        SQLiteDatabase database = initDatabase();
+//        DBEventsManager eventsManager = new DBEventsManager();
 //        ContactRepository contactRepository = new ContactRepository(database);
-//        MessageRepository messageRepository = new MessageRepository(database);
+//        MessageRepository messageRepository = new MessageRepository(database, eventsManager);
 //        MessagingEventManager eventManager = new MessagingEventManager();
 //        Messenger messenger = new Messenger(ContactList.getInstance());
 //        ChatroomController chatroomController = new ChatroomController(
 //            messenger,
 //            contactRepository,
-//            messageRepository
+//            messageRepository,
+//                eventsManager
 //        );
 //
 //        // Ensure we disconnect cleanly even on Ctrl+C / JVM shutdown.
@@ -262,7 +265,7 @@
 //                        break;
 //                    }
 //
-//                    chatroomController.sendMessage(contact, content);
+//                    chatroomController.sendMessage(UUID.randomUUID(),contact.getUserId(), content);
 //                    System.out.println("Message sent to " + contact.getUsername());
 //                }
 //

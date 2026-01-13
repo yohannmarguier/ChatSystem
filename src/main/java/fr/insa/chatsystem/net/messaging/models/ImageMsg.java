@@ -1,7 +1,6 @@
 package fr.insa.chatsystem.net.messaging.models;
 
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.messaging.MessagingContext;
+import fr.insa.chatsystem.net.messaging.api.MessagingContext;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -36,14 +35,14 @@ public final class ImageMsg extends ChatMsg {
      * @throws IllegalArgumentException if {@code type} or {@code ownerAddress} is {@code null},
      *                                  or if {@code ownerPort} is out of valid range
      */
-    public ImageMsg(UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
-        super(owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public ImageMsg(UUID owner, UUID targetID, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
+        super(owner, targetID, ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.blob = blob;
         updateJSON();
     }
 
-    public ImageMsg(UUID msgId, UUID owner, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
-        super(msgId, owner,ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
+    public ImageMsg(UUID msgId, UUID owner, UUID targetID, InetAddress targetAddress, int targetPort, InetAddress ownerAddress, int ownerPort, byte[] blob, LocalDate dateStamp, LocalTime timeStamp) {
+        super(msgId, owner, targetID, ChatMsgType.IMAGE_MSG, targetAddress, targetPort, ownerAddress, ownerPort, dateStamp, timeStamp);
         this.blob = blob;
         updateJSON();
     }
@@ -55,7 +54,7 @@ public final class ImageMsg extends ChatMsg {
 
     @Override
     public void handle(MessagingContext cxt) {
-        cxt.getEventManager().notify(this);
+        cxt.getEventManager().notifyReceiving(this);
     }
 
     public byte[] getBlob() {
@@ -72,6 +71,7 @@ public final class ImageMsg extends ChatMsg {
             }
             UUID msgId = UUID.fromString(json.getString("msgId"));
             UUID owner = UUID.fromString(json.getString("owner"));
+            UUID targetID = UUID.fromString(json.getString("targetID"));
             String targetAddress = json.getString("targetAddress");
             int targetPort = json.getInt("targetPort");
             String ownerAddress = json.getString("ownerAddress");
@@ -84,6 +84,7 @@ public final class ImageMsg extends ChatMsg {
                 return new ImageMsg(
                         msgId,
                         owner,
+                        targetID,
                         InetAddress.getByName(targetAddress),
                         targetPort,
                         InetAddress.getByName(ownerAddress),
