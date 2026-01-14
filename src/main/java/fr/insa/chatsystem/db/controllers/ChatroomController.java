@@ -87,6 +87,9 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
      */
     @Override
     public void onTextMessageReceived(TextMsg msg) {
+        if(msg.getOwner() == ContactList.getInstance().getHostUser().getID()){
+            return;
+        }
         Chatroom chatroom = openChat(msg.getOwner());
         LocalDateTime timestamp = LocalDateTime.of(msg.getDateStamp(), msg.getTimeStamp());
 
@@ -112,7 +115,7 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
         chatroom.loadHistory();
         try {
             Reaction react = Reaction.from(msg.getReaction());
-            chatroom.reactToMessage(msg.getMsgId(), react);
+            chatroom.reactToMessage(msg.getTargetMsgId(), react);
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
@@ -124,7 +127,7 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
         chatroom.loadHistory();
         try {
             Reaction react = Reaction.from(msg.getReaction());
-            chatroom.reactToMessage(msg.getMsgId(), react);
+            chatroom.reactToMessage(msg.getTargetMsgId(), react);
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
@@ -153,6 +156,9 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
 
     @Override
     public void onImageReceived(ImageMsg msg) {
+        if(msg.getOwner() == ContactList.getInstance().getHostUser().getID()){
+            return;
+        }
         // Image handling is out of scope for text chat history
     }
 

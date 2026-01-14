@@ -136,7 +136,7 @@ public class Gui implements ContactList.Listener{
 
         for(Contact c : contacts){
             Chatroom chatroom = appContext.db().openChatroom(c.getUserId());
-
+            chatroom.loadHistory();
             gui.apply(new GuiUpdate.ConversationUpserted(
                     new ConversationSummaryUI(
                             c.getUserId().toString(),

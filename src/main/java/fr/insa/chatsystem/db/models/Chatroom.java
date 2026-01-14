@@ -79,7 +79,7 @@ public class Chatroom {
 
     private Message findMessageByUUId(UUID messageId) {
         for (Message message : messages) {
-            if (message.getId() == messageId) {
+            if (message.getId().equals(messageId)) {
                 return message;
             }
         }
