@@ -5,6 +5,8 @@ import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
 import fr.insa.chatsystem.db.events.DBEventsManager;
 import fr.insa.chatsystem.db.models.*;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
 import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
@@ -13,13 +15,14 @@ import fr.insa.chatsystem.net.messaging.models.TextMsg;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
  * Orchestrates chatrooms and bridges Messaging events with persistence.
  */
-public class ChatroomController implements MessagingListener {
+public class ChatroomController implements MessagingListener, ContactList.Listener {
 
 
     private final ContactRepository contactRepository;
@@ -43,6 +46,7 @@ public class ChatroomController implements MessagingListener {
 
         // Subscribe to incoming messaging events
         messenger.subscribe(this);
+        ContactList.getInstance().subscribe(this);
     }
 
     /**
@@ -116,7 +120,14 @@ public class ChatroomController implements MessagingListener {
 
     @Override
     public void onReactionSent(ReactionMsg msg) {
-
+        Chatroom chatroom = openChat(msg.getOwner());
+        chatroom.loadHistory();
+        try {
+            Reaction react = Reaction.from(msg.getReaction());
+            chatroom.reactToMessage(msg.getMsgId(), react);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
     }
 
 //    @Override
@@ -166,5 +177,20 @@ public class ChatroomController implements MessagingListener {
             }
             return Reaction.NONE;
         }
+    }
+
+    @Override
+    public void onUserAdded(User user) {
+        contactRepository.upsertContact(new Contact(user.getID(), user.getPseudo()));
+    }
+
+    @Override
+    public void onUserRemoved() {
+
+    }
+
+    @Override
+    public void onPseudoChange() {
+
     }
 }

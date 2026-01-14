@@ -141,7 +141,7 @@ public class Gui implements ContactList.Listener{
                     new ConversationSummaryUI(
                             c.getUserId().toString(),
                             c.getUsername(),
-                            "PAS IMPLEMENTER",
+                            "",
                             Instant.now(),
                             0
                     )
