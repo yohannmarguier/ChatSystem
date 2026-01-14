@@ -60,7 +60,7 @@ public class MessageRepository {
 
     public List<Message> findMessagesByUUID(UUID contactID) {
         String sql = """
-        SELECT id, content, timestamp, direction
+        SELECT id, content, timestamp, direction, reaction
         FROM message
         WHERE contact_id = ?
         ORDER BY timestamp ASC
@@ -77,7 +77,8 @@ public class MessageRepository {
                             UUID.fromString(rs.getString("id")),
                             rs.getString("content"),
                             LocalDateTime.parse(rs.getString("timestamp")),
-                            Direction.valueOf(rs.getString("direction"))
+                            Direction.valueOf(rs.getString("direction")),
+                            Reaction.from(rs.getString("reaction"))
                     ));
                 }
             }

@@ -20,6 +20,14 @@ public class Message {
         this.reaction = Reaction.NONE;
     }
 
+    public Message(UUID id, String content, LocalDateTime timestamp, Direction direction, Reaction reaction) {
+        this.id = id;
+        this.content = content;
+        this.timestamp = timestamp;
+        this.direction = direction;
+        this.reaction = reaction;
+    }
+
     public UUID getId() {
         return id;
     }
