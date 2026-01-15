@@ -61,12 +61,12 @@ public final class DiscoveryView implements NetworkListener {
 
     @Override
     public void onNewUserAccepted(ConnectionInitMsg msg) {
-
+        printlnRed("[DISCOVERY] A user has joined the network :" +summarize(msg));
     }
 
     @Override
     public void onNewUserDenied(ConnectionInitMsg msg) {
-
+        printlnRed("[DISCOVERY] A User has been denied access to the network"+ summarize(msg));
     }
 
     @Override
