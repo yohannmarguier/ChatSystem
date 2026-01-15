@@ -35,6 +35,8 @@ public final class MessengerPresenter {
             if (cid != null) actions.onAction(new GuiAction.SetReaction(cid, messageId, emojiOrNull));
         });
 
+        view.setOnDisconnect(() -> actions.onAction(new GuiAction.Disconnect()));
+
         render();
     }
 

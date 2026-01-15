@@ -72,8 +72,12 @@ public class Gui implements ContactList.Listener{
         System.out.println("=> Core received Disconnect. (stop networking / cleanup here)");
 
         if(appContext.networker() != null && appContext.networker().isConnected()){
-            appContext.networker();
+            appContext.networker().disconnect();
         }
+
+        // Reset UI to login
+        gui.apply(new GuiUpdate.ConnectionStateChanged(ConnectionState.DISCONNECTED, null));
+        gui.apply(new GuiUpdate.ShowScreen(Screen.LOGIN));
     }
 
     public void setActionHandler() {
