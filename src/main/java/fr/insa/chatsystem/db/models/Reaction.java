@@ -19,15 +19,21 @@ public enum Reaction {
         return emoji;
     }
 
-    public static Reaction from(String emoji) {
-        switch (emoji) {
-            case "❤️" : return HEART;
-            case "😂" : return LOL;
-            case "👍" : return UP;
-            case "👎" : return DOWN;
-            case "😮" : return OMG;
-            case "🥲" :  return SAD;
-            default: return NONE;
+    public static Reaction from(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return NONE;
+        }
+
+        String normalized = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        try {
+            return Reaction.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            for (Reaction reaction : Reaction.values()) {
+                if (reaction.getEmoji().equals(raw)) {
+                    return reaction;
+                }
+            }
+            return NONE;
         }
     }
 }

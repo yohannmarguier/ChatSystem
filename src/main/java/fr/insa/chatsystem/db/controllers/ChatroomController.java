@@ -123,7 +123,7 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
 
     @Override
     public void onReactionSent(ReactionMsg msg) {
-        Chatroom chatroom = openChat(msg.getOwner());
+        Chatroom chatroom = openChat(msg.getTargetID());
         chatroom.loadHistory();
         try {
             Reaction react = Reaction.from(msg.getReaction());
