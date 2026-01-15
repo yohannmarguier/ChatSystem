@@ -1,10 +1,7 @@
 package fr.insa.chatsystem;
 
 import fr.insa.chatsystem.db.MessageRepository;
-import fr.insa.chatsystem.db.models.Chatroom;
-import fr.insa.chatsystem.db.models.Contact;
-import fr.insa.chatsystem.db.models.Direction;
-import fr.insa.chatsystem.db.models.Message;
+import fr.insa.chatsystem.db.models.*;
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
@@ -99,11 +96,20 @@ public class Gui implements ContactList.Listener{
 
                     // Map<String, String> myReactions = new HashMap<>();
                     String prev = myReactions.get(key);
+                    Reaction reaction = Reaction.from(r.emojiOrNull());
+                    String payload = (reaction == Reaction.NONE) ? Reaction.NONE.name() : reaction.getEmoji();
 
-                    boolean succeed = appContext.messenger().reactToMsg(UUID.fromString(r.conversationId()), UUID.fromString(r.messageId()), r.emojiOrNull());
+                    boolean succeed = appContext.messenger().reactToMsg(
+                            UUID.fromString(r.conversationId()),
+                            UUID.fromString(r.messageId()),
+                            payload
+                    );
                     if(succeed){
-                        if (r.emojiOrNull() == null) myReactions.remove(key);
-                        else myReactions.put(key, r.emojiOrNull());
+                        if (reaction == Reaction.NONE) {
+                            myReactions.remove(key);
+                        } else {
+                            myReactions.put(key, reaction.getEmoji());
+                        }
 
                         // Rebuild counts (only "me" in this test)
                         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -162,7 +168,11 @@ public class Gui implements ContactList.Listener{
 
 
                 ArrayList<ReactionUI> reacts = new ArrayList<>();
-                reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
+                String myReactionEmojiOrNull = null;
+                if (msg.getReaction() != Reaction.NONE) {
+                    reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
+                    myReactionEmojiOrNull = msg.getReaction().getEmoji();
+                }
                 gui.apply(new GuiUpdate.MessageAppended(
                         c.getUserId().toString(),
                         new MessageUI(
@@ -176,7 +186,7 @@ public class Gui implements ContactList.Listener{
                                 true,
                                 null,
                                 reacts,
-                                msg.getReaction().getEmoji()
+                                myReactionEmojiOrNull
                         )
                 ));
             }

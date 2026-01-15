@@ -119,7 +119,11 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
         for(Message msg : messages){
             ArrayList<ReactionUI> reacts = new ArrayList<>();
-            reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
+            String myReactionEmojiOrNull = null;
+            if (msg.getReaction() != Reaction.NONE) {
+                reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
+                myReactionEmojiOrNull = msg.getReaction().getEmoji();
+            }
             gui.apply(new GuiUpdate.MessageAppended(
                     conversationID.toString(),
                     new MessageUI(
@@ -133,7 +137,7 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                             true,
                             null,
                             reacts,
-                            msg.getReaction().getEmoji()
+                            myReactionEmojiOrNull
                     )
             ));
         }
@@ -235,11 +239,20 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
 
                     // Map<String, String> myReactions = new HashMap<>();
                     String prev = myReactions.get(key);
+                    Reaction reaction = Reaction.from(r.emojiOrNull());
+                    String payload = (reaction == Reaction.NONE) ? Reaction.NONE.name() : reaction.getEmoji();
 
-                    boolean succeed = messenger.reactToMsg(UUID.fromString(r.conversationId()), UUID.fromString(r.messageId()), r.emojiOrNull());
+                    boolean succeed = messenger.reactToMsg(
+                            UUID.fromString(r.conversationId()),
+                            UUID.fromString(r.messageId()),
+                            payload
+                    );
                     if(succeed){
-                        if (r.emojiOrNull() == null) myReactions.remove(key);
-                        else myReactions.put(key, r.emojiOrNull());
+                        if (reaction == Reaction.NONE) {
+                            myReactions.remove(key);
+                        } else {
+                            myReactions.put(key, reaction.getEmoji());
+                        }
 
                         // Rebuild counts (only "me" in this test)
                         Map<String, Integer> counts = new LinkedHashMap<>();
@@ -490,9 +503,12 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
         // Map<String, String> myReactions = new HashMap<>();
         String prev = myReactions.get(key);
 
-
-        if (msg.getReaction() == null) myReactions.remove(key);
-        else myReactions.put(key, msg.getReaction());
+        Reaction reaction = Reaction.from(msg.getReaction());
+        if (reaction == Reaction.NONE) {
+            myReactions.remove(key);
+        } else {
+            myReactions.put(key, reaction.getEmoji());
+        }
 
         // Rebuild counts (only "me" in this test)
         Map<String, Integer> counts = new LinkedHashMap<>();

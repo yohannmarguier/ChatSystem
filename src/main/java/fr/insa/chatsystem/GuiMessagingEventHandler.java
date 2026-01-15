@@ -5,6 +5,7 @@ import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
 import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
+import fr.insa.chatsystem.db.models.Reaction;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -98,8 +99,12 @@ public class GuiMessagingEventHandler implements MessagingListener {
         String prev = appContext.myReactions().get(key);
 
 
-        if (msg.getReaction() == null) appContext.myReactions().remove(key);
-        else appContext.myReactions().put(key, msg.getReaction());
+        Reaction reaction = Reaction.from(msg.getReaction());
+        if (reaction == Reaction.NONE) {
+            appContext.myReactions().remove(key);
+        } else {
+            appContext.myReactions().put(key, reaction.getEmoji());
+        }
 
         // Rebuild counts (only "me" in this test)
         Map<String, Integer> counts = new LinkedHashMap<>();
