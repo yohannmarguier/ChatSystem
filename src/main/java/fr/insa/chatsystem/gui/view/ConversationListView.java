@@ -25,6 +25,9 @@ public final class ConversationListView extends JPanel {
     private List<ConversationSummaryUI> lastConversations = List.of();
     private String lastSelectedIdOrNull = null;
 
+    // prevents placeholder changes from triggering filtering logic
+    private boolean suppressDocEvents = false;
+
     public ConversationListView() {
         setLayout(new BorderLayout());
         setOpaque(true);
@@ -33,15 +36,38 @@ public final class ConversationListView extends JPanel {
         // ---- iMessage-like search bar ----
         SearchBarView searchBar = new SearchBarView(search, "Recherche");
 
-        // Re-render list when search changes (NOT just repaint)
+        // Re-render list when search changes
         search.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { onSearchChanged(); }
             @Override public void removeUpdate(DocumentEvent e) { onSearchChanged(); }
             @Override public void changedUpdate(DocumentEvent e) { onSearchChanged(); }
         });
 
-        // ESC: exit search (lose focus), keep current search text/filter
+        // ESC: exit search (lose focus), KEEP current filter (do NOT recompute)
         installEscapeToExitSearch(search);
+
+        // Track focus to apply filter only when search is selected
+        search.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override public void focusGained(java.awt.event.FocusEvent e) {
+                // When user enters search, recompute with current text (if any)
+                onSearchChanged();
+            }
+
+            @Override public void focusLost(java.awt.event.FocusEvent e) {
+                // When leaving search, disable filtering (show all)
+                // BUT: do not touch "filter" here if you want to keep the last active filter while unfocused.
+                // You asked: filter applies only when selected => so we clear it on focus lost.
+                filter = "";
+                render(lastConversations, lastSelectedIdOrNull);
+
+                // If you also want placeholder back visually, do it without triggering doc events
+                if (search.getText().trim().isEmpty()) {
+                    suppressDocEvents = true;
+                    SearchBarView.forcePlaceholder(search, "Recherche");
+                    suppressDocEvents = false;
+                }
+            }
+        });
 
         add(searchBar, BorderLayout.NORTH);
     }
@@ -51,7 +77,6 @@ public final class ConversationListView extends JPanel {
     }
 
     public void render(List<ConversationSummaryUI> conversations, String selectedIdOrNull) {
-        // store for live filtering
         this.lastConversations = (conversations == null) ? List.of() : conversations;
         this.lastSelectedIdOrNull = selectedIdOrNull;
 
@@ -90,17 +115,24 @@ public final class ConversationListView extends JPanel {
     }
 
     private void onSearchChanged() {
+        if (suppressDocEvents) return;
+
+        // ✅ Filter applies ONLY when the field is selected (has focus)
+        if (!search.isFocusOwner()) return;
+
+        boolean isPlaceholder = SearchBarView.isPlaceholder(search);
+
         String raw = search.getText();
         if (raw == null) raw = "";
         raw = raw.trim();
 
-        // IMPORTANT: the placeholder logic is handled inside SearchBarView via foreground color.
-        // Here, we treat placeholder as empty if its color is the placeholder color.
-        boolean isPlaceholder = SearchBarView.isPlaceholder(search);
+        // ✅ Filter applies ONLY if not empty and not placeholder
+        if (isPlaceholder || raw.isEmpty()) {
+            filter = "";
+        } else {
+            filter = raw.toLowerCase(Locale.ROOT);
+        }
 
-        filter = isPlaceholder ? "" : raw.toLowerCase(Locale.ROOT);
-
-        // Rebuild the list with the new filter
         render(lastConversations, lastSelectedIdOrNull);
     }
 
@@ -125,10 +157,10 @@ public final class ConversationListView extends JPanel {
         im.put(KeyStroke.getKeyStroke("ESCAPE"), "exitSearch");
         am.put("exitSearch", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
-                // Keep the current search text as-is, just exit focus.
+                // ✅ Keep current text as-is, just exit focus.
                 field.getCaret().setVisible(false);
                 field.getCaret().setSelectionVisible(false);
-                field.transferFocus(); // moves focus to next component
+                field.transferFocus();
             }
         });
     }
@@ -143,7 +175,6 @@ public final class ConversationListView extends JPanel {
 
         private Theme th = ThemeManager.get();
 
-        // We use a stable placeholder color to detect placeholder state outside.
         private static final Color PLACEHOLDER_COLOR = new Color(0x8E8E93);
         private static final Color TEXT_COLOR = new Color(0x3A3A3C);
 
@@ -153,13 +184,13 @@ public final class ConversationListView extends JPanel {
 
             setOpaque(false);
             setLayout(new BorderLayout());
-            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10)); // outer padding
+            setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
             RoundedBubblePanel pill = new RoundedBubblePanel(th.inputTextBg(), 22);
             pill.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
             pill.setLayout(new BorderLayout(8, 0));
 
-            JLabel icon = new JLabel("\uD83D\uDD0D"); // 🔍
+            JLabel icon = new JLabel("\uD83D\uDD0D");
             icon.setForeground(PLACEHOLDER_COLOR);
             icon.setFont(icon.getFont().deriveFont(14f));
 
@@ -168,8 +199,7 @@ public final class ConversationListView extends JPanel {
             field.setBackground(new Color(0, 0, 0, 0));
             field.setFont(field.getFont().deriveFont(14f));
 
-            // Placeholder init
-            setPlaceholder(field, placeholder);
+            forcePlaceholder(field, placeholder);
 
             field.addFocusListener(new java.awt.event.FocusAdapter() {
                 @Override public void focusGained(java.awt.event.FocusEvent e) {
@@ -182,7 +212,7 @@ public final class ConversationListView extends JPanel {
 
                 @Override public void focusLost(java.awt.event.FocusEvent e) {
                     if (field.getText().trim().isEmpty()) {
-                        setPlaceholder(field, placeholder);
+                        forcePlaceholder(field, placeholder);
                     }
                 }
             });
@@ -193,13 +223,12 @@ public final class ConversationListView extends JPanel {
             add(pill, BorderLayout.CENTER);
         }
 
-        private static void setPlaceholder(JTextField field, String placeholder) {
+        static void forcePlaceholder(JTextField field, String placeholder) {
             field.setText(placeholder);
             field.setForeground(PLACEHOLDER_COLOR);
         }
 
         static boolean isPlaceholder(JTextField field) {
-            // Most reliable: check the placeholder color (not the text equality)
             return PLACEHOLDER_COLOR.equals(field.getForeground());
         }
     }
