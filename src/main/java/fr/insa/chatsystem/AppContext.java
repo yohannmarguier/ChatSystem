@@ -14,19 +14,19 @@ public class AppContext{
     private final DBFacade db;
     private final Messenger messenger;
     private Chatroom selectedChatroom;
-    private final Map<String, String> myReaction;
+    private final Map<String, String> myReactions;
     private final ContactList contactList;
 
     public AppContext(NetworkDiscoverer networker,
                Messenger messenger,
                DBFacade db,
                ContactList contactList,
-               Map<String, String> myReaction){
+               Map<String, String> myReactions){
         this.networker = networker;
         this.db = db;
         this.messenger = messenger;
         this.contactList = contactList;
-        this.myReaction = myReaction;
+        this.myReactions = myReactions;
     }
 
     public void setSelectedChatroom(Chatroom selectedChatroom){
@@ -49,11 +49,11 @@ public class AppContext{
         return selectedChatroom;
     }
 
-    public Map<String, String> myReaction() {
-        return myReaction;
+    public Map<String, String> myReactions() {
+        return myReactions;
     }
 
-    public ContactList getContactList() {
+    public ContactList contactList() {
         return contactList;
     }
 }
