@@ -24,6 +24,16 @@ public final class DiscoveryView implements NetworkListener {
     private final DiscoveryContext cxt;
     private final Logger log;
 
+    public static final String ANSI_RESET = "\u001B[0m";
+    public static final String ANSI_BLACK = "\u001B[30m";
+    public static final String ANSI_RED = "\u001B[31m";
+    public static final String ANSI_GREEN = "\u001B[32m";
+    public static final String ANSI_YELLOW = "\u001B[33m";
+    public static final String ANSI_BLUE = "\u001B[34m";
+    public static final String ANSI_PURPLE = "\u001B[35m";
+    public static final String ANSI_CYAN = "\u001B[36m";
+    public static final String ANSI_WHITE = "\u001B[37m";
+
     private DiscoveryView(DiscoveryContext cxt) {
         this.cxt = Objects.requireNonNull(cxt, "cxt");
         this.log = cxt.getLogger();
@@ -39,9 +49,14 @@ public final class DiscoveryView implements NetworkListener {
         view.log.log(Level.DEBUG, "[DISCOVERY] DiscoveryView subscribed to NetworkEventManager");
     }
 
+    private void printlnRed(String string){
+        System.out.println(ANSI_RED + string + ANSI_RESET);
+    }
+
     @Override
     public void onConnectionRequest(ConnectionInitMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Incoming connection request: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Incoming connection request: "+ summarize(msg));
     }
 
     @Override
@@ -57,31 +72,37 @@ public final class DiscoveryView implements NetworkListener {
     @Override
     public void onDisconnection(DisconnectionMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Peer disconnected: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Peer disconnected: "+ summarize(msg));
     }
 
     @Override
     public void onPseudoChangeRequest(PseudoRequestMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Incoming pseudo change request: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Incoming pseudo change request: "+ summarize(msg));
     }
 
     @Override
     public void onConnectionAcceptance(AcceptanceMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Connection accepted: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Connection accepted: "+ summarize(msg));
     }
 
     @Override
     public void onConnectionRejection(RejectionMsg msg) {
         log.log(Level.WARN, "[DISCOVERY] Connection rejected: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Connection rejected: "+ summarize(msg));
     }
 
     @Override
     public void onValidPseudo(ValidPseudoMsg msg) {
         log.log(Level.INFO, "[DISCOVERY] Pseudo accepted: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Pseudo accepted: "+ summarize(msg));
     }
 
     @Override
     public void onInvalidPseudo(InvalidPseudoMsg msg) {
         log.log(Level.WARN, "[DISCOVERY] Pseudo rejected: {}", summarize(msg));
+        printlnRed("[DISCOVERY] Pseudo rejected: "+ summarize(msg));
     }
 
     /**
