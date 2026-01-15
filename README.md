@@ -54,3 +54,12 @@ Replace `<nId_user>` with an integer (e.g. 1, 2, etc.).
   - Marguier Yohann
   - Inkaya Efe
   - Morra-Fischer Mathis
+
+## Potentielles erreurs :
+
+Exception in thread "main" java.lang.NoClassDefFoundError: org/apache/logging/log4j/LogManager
+at fr.insa.chatsystem.App.<clinit>(App.java:28)
+Caused by: java.lang.ClassNotFoundException: org.apache.logging.log4j.LogManager
+at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:580)
+at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:490)
+... 1 more
