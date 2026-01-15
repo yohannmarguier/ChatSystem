@@ -64,6 +64,10 @@ public class ContactList implements JSONSerializable {
         return ContactList.instance;
     }
 
+    public void clear(){
+        connectedUsersList.clear();
+    }
+
     public User getHostUser(){
         if(hostUser == null){
             throw new RuntimeException("HostUser Is null");

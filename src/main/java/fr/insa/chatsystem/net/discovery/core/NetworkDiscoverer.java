@@ -212,6 +212,7 @@ public final class NetworkDiscoverer implements AutoCloseable {
 
         cxt.getTransportService().broadcast(msg);
         cxt.getTransportService().stop();
+        cxt.getContactList().clear();
         cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
     }
 

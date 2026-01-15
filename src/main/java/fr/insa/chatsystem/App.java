@@ -55,6 +55,11 @@ public final class App {
         AppContext appContext = new AppContext(networker, messenger, db, contactList, new HashMap<>());
 
         /**
+         * Shutdown Hook
+         */
+        setShutdownHook(networker, messenger, db);
+
+        /**
          * Apps setting up
          */
         ConsoleApp consoleApp = new ConsoleApp(appContext) ;
@@ -63,10 +68,7 @@ public final class App {
         consoleApp.run();
 
 
-        /**
-         * Shutdown Hook
-         */
-        setShutdownHook(networker, messenger, db);
+
     }
 
     private static void setShutdownHook(NetworkDiscoverer networker, Messenger messenger, DBFacade db) {

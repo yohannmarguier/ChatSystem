@@ -3,12 +3,17 @@ package fr.insa.chatsystem.gui.view;
 import javax.swing.*;
 import javax.swing.border.MatteBorder;
 import java.awt.*;
+import java.util.Objects;
 
 public final class MessengerView extends JPanel {
 
     private final ConversationListView conversationList = new ConversationListView();
     private final MessageListView messageList = new MessageListView();
     private final ComposerView composer = new ComposerView();
+
+    // new: top bar button
+    private final JButton menuBtn = new JButton("⋯");
+    private Runnable onDisconnect = () -> {};
 
     public MessengerView() {
         setLayout(new BorderLayout());
@@ -43,13 +48,64 @@ public final class MessengerView extends JPanel {
             @Override public Dimension getPreferredSize() { return new Dimension(0, 0); }
         });
 
+        // --- Top bar (right) ---
+        JPanel topBar = buildTopBar();
+
         var right = new JPanel(new BorderLayout());
+        right.add(topBar, BorderLayout.NORTH);
         right.add(messagesScroll, BorderLayout.CENTER);
         right.add(composer, BorderLayout.SOUTH);
         right.setBackground(Color.WHITE);
 
         add(left, BorderLayout.WEST);
         add(right, BorderLayout.CENTER);
+    }
+
+    private JPanel buildTopBar() {
+        JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(true);
+        topBar.setBackground(Color.WHITE);
+
+        // subtle bottom hairline (like iMessage)
+        topBar.setBorder(new MatteBorder(0, 0, 1, 0, new Color(0xEEEEEE)));
+
+        // Right-aligned menu button
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        right.setOpaque(false);
+
+        styleTopButton(menuBtn);
+        right.add(menuBtn);
+
+        topBar.add(right, BorderLayout.EAST);
+
+        // Popup menu
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem disconnect = new JMenuItem("Disconnect");
+        disconnect.addActionListener(e -> onDisconnect.run());
+        menu.add(disconnect);
+
+        menuBtn.addActionListener(e -> menu.show(menuBtn, 0, menuBtn.getHeight()));
+
+        return topBar;
+    }
+
+    private static void styleTopButton(JButton b) {
+        b.setFocusable(false);
+        b.setFocusPainted(false);
+        b.setBorderPainted(false);
+        b.setContentAreaFilled(false);
+        b.setOpaque(false);
+        b.setMargin(new Insets(0, 8, 0, 8));
+        b.setFont(b.getFont().deriveFont(Font.PLAIN, 18f));
+        b.setForeground(new Color(0x3A3A3C));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        // Slightly bigger hitbox without visual border:
+        b.setPreferredSize(new Dimension(44, 28));
+    }
+
+    // presenter will call this
+    public void setOnDisconnect(Runnable r) {
+        this.onDisconnect = Objects.requireNonNull(r, "onDisconnect");
     }
 
     public ConversationListView conversationList() { return conversationList; }
