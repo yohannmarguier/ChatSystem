@@ -3,6 +3,7 @@ package fr.insa.chatsystem.tempapps;
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
+import fr.insa.chatsystem.db.models.Reaction;
 
 import java.time.Instant;
 import java.util.*;
@@ -141,8 +142,12 @@ public final class GuiTestApp {
                 // Map<String, String> myReactions = new HashMap<>();
                 String prev = myReactions.get(key);
 
-                if (r.emojiOrNull() == null) myReactions.remove(key);
-                else myReactions.put(key, r.emojiOrNull());
+                Reaction reaction = Reaction.from(r.emojiOrNull());
+                if (reaction == Reaction.NONE) {
+                    myReactions.remove(key);
+                } else {
+                    myReactions.put(key, reaction.getEmoji());
+                }
 
                 // Rebuild counts (only "me" in this test)
                 Map<String, Integer> counts = new LinkedHashMap<>();

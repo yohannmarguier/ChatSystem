@@ -197,6 +197,9 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
 
     @Override
     public void onPseudoChange() {
-
+        List<User> users = ContactList.getInstance().getConnectedUsers();
+        for (User user : users) {
+            contactRepository.upsertContact(new Contact(user.getID(), user.getPseudo()));
+        }
     }
 }

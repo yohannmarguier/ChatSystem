@@ -3,6 +3,7 @@ package fr.insa.chatsystem.gui.view;
 import fr.insa.chatsystem.gui.api.MessageUI;
 import fr.insa.chatsystem.gui.view.theme.Theme;
 import fr.insa.chatsystem.gui.view.theme.ThemeManager;
+import fr.insa.chatsystem.db.models.Reaction;
 
 import javax.swing.*;
 import java.awt.*;
@@ -43,7 +44,9 @@ public final class ReactionPopup {
             else b.setText(e);
 
             b.addActionListener(ev -> {
-                String next = (m.myReactionEmojiOrNull() != null && m.myReactionEmojiOrNull().equals(e)) ? null : e;
+                String next = (m.myReactionEmojiOrNull() != null && m.myReactionEmojiOrNull().equals(e))
+                        ? Reaction.NONE.name()
+                        : e;
                 onReact.onReact(m.messageId(), next);
                 hide();
             });
@@ -59,7 +62,7 @@ public final class ReactionPopup {
         remove.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
         remove.setFont(remove.getFont().deriveFont(11f));
         remove.addActionListener(ev -> {
-            onReact.onReact(m.messageId(), null);
+            onReact.onReact(m.messageId(), Reaction.NONE.name());
             hide();
         });
 
