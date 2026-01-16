@@ -39,7 +39,7 @@ public final class SwingGuiFacade implements GuiFacade {
             bootstrap.setActionHandler(actionHandler);
 
             // Notify the core when the user closes the window.
-            bootstrap.setOnClose(() -> actionHandler.onAction(new GuiAction.Disconnect()));
+            bootstrap.setOnClose(() -> actionHandler.onAction(new GuiAction.Close()));
 
             bootstrap.start();
             started = true;

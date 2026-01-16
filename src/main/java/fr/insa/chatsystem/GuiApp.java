@@ -163,6 +163,9 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
                     loadAllConversations();
                     return;
                 }
+                case GuiAction.Close c -> {
+
+                }
                 case GuiAction.Disconnect d-> {
                     System.out.println("=> Core received Disconnect. (stop networking / cleanup here)");
                     if (incomingTimer != null) {

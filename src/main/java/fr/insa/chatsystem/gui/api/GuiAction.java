@@ -6,12 +6,7 @@ import java.util.Objects;
  * User intents emitted by the GUI to the core.
  */
 public sealed interface GuiAction
-        permits GuiAction.Connect,
-        GuiAction.Disconnect,
-        GuiAction.SelectConversation,
-        GuiAction.SendText,
-        GuiAction.SendImage,
-        GuiAction.SetReaction{
+        permits GuiAction.Close, GuiAction.Connect, GuiAction.Disconnect, GuiAction.SelectConversation, GuiAction.SendImage, GuiAction.SendText, GuiAction.SetReaction {
 
     record Connect(String requestedPseudo) implements GuiAction {
         public Connect {
@@ -20,6 +15,8 @@ public sealed interface GuiAction
     }
 
     record Disconnect() implements GuiAction { }
+
+    record Close() implements GuiAction {}
 
     record SelectConversation(String conversationId) implements GuiAction {
         public SelectConversation {

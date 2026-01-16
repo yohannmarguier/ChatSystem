@@ -67,28 +67,32 @@ public final class App {
         consoleApp.run();
 
 
-
+        safeClose(networker, messenger, db);
     }
 
     private static void setShutdownHook(NetworkDiscoverer networker, Messenger messenger, DBFacade db) {
         // disconnection
         Runtime.getRuntime().addShutdownHook(
                 new Thread(() -> {
-                    try {
-                        messenger.close();
-                        boolean success = networker.stop();
-                        int cFail = 0;
-                        while(!success && cFail < 10){
-                            success = networker.stop();
-                            cFail++;
-                        }
-                        if(cFail == 10)
-                            System.out.println("[APP] Network Discoverer not correctly close");
-                    } catch (Exception e) {
-                        LOG.warn("Error during shutdown disconnect", e);
-                    }
+                    App.safeClose(networker, messenger, db);
                 })
         );
+    }
+
+    public static void safeClose(NetworkDiscoverer networker, Messenger messenger, DBFacade db){
+        try {
+            messenger.close();
+            boolean success = networker.stop();
+            int cFail = 0;
+            while(!success && cFail < 10){
+                success = networker.stop();
+                cFail++;
+            }
+            if(cFail == 10)
+                System.out.println("[APP] Network Discoverer not correctly close");
+        } catch (Exception e) {
+            LOG.warn("Error during shutdown disconnect", e);
+        }
     }
 
     private static UUID loadOrCreateUUID(String session) {

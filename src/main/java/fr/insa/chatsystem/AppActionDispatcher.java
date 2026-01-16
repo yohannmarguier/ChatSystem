@@ -55,6 +55,10 @@ public class AppActionDispatcher {
         gui.apply(new GuiUpdate.ShowScreen(Screen.LOGIN));
     }
 
+    private void handleClosure(GuiAction.Close c){
+        App.safeClose(appContext.networker(), appContext.messenger(), appContext.db());
+    }
+
     public void setActionHandler() {
         gui.setActionHandler(action -> {
             switch(action){
@@ -63,6 +67,9 @@ public class AppActionDispatcher {
                 }
                 case GuiAction.Disconnect d-> {
                     handleHostUserDisconnection(d);
+                }
+                case GuiAction.Close c -> {
+                    handleClosure(c);
                 }
                 case GuiAction.SendText t ->{// selon ton archi
                     if (appContext.contactList().getUserFromUUID(UUID.fromString(t.conversationId())) == null) {
