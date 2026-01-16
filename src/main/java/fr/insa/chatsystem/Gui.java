@@ -79,7 +79,7 @@ public class Gui implements ContactList.Listener{
         gui.apply(
                 new GuiUpdate.ConversationPresenceUpdated(
                         user.getID().toString(),
-                        true
+                        false
                 )
         );
     }

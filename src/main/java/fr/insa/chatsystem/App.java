@@ -42,8 +42,7 @@ public final class App {
         InetAddress localIp = findLocalIpv4()
                 .orElseThrow(() -> new IllegalStateException(
                         "No suitable IPv4 address found (non-loopback)."));
-        User hostUser = new User(loadOrCreateUUID(args[0]), "NotYetDefined", User.Type.HOST, localIp, NetworkDiscoverer.DEFAULT_DISCOVERY_PORT);
-        contactList.setHostUser(hostUser);
+        User hostUser = new User(loadOrCreateUUID(args[0]), "NotYetDefined-Not", User.Type.HOST, localIp, NetworkDiscoverer.DEFAULT_DISCOVERY_PORT);
 
         /**
          * App context Setting up
@@ -77,7 +76,14 @@ public final class App {
                 new Thread(() -> {
                     try {
                         messenger.close();
-                        networker.disconnect();
+                        boolean success = networker.stop();
+                        int cFail = 0;
+                        while(!success && cFail < 10){
+                            success = networker.stop();
+                            cFail++;
+                        }
+                        if(cFail == 10)
+                            System.out.println("[APP] Network Discoverer not correctly close");
                     } catch (Exception e) {
                         LOG.warn("Error during shutdown disconnect", e);
                     }

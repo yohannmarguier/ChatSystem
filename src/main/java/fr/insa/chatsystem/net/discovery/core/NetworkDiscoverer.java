@@ -162,7 +162,9 @@ public final class NetworkDiscoverer implements AutoCloseable {
                 cxt.getHostUser().getPort()
         );
 
-        cxt.getTransportService().broadcast(msg);
+        boolean response = cxt.getTransportService().broadcast(msg);
+        if(!response)
+            return false;
         cxt.setDiscoveryState(DiscoveryState.WAITING_CONNECTION_RESPONSE);
 
         boolean responded = waitWhileState(DiscoveryState.WAITING_CONNECTION_RESPONSE, CONNECT_TIMEOUT_MS);
@@ -172,6 +174,7 @@ public final class NetworkDiscoverer implements AutoCloseable {
             logger.log(Level.INFO, "Connection timeout: assuming we are alone in the network.");
             User host = cxt.getHostUser();
             cxt.getContactList().addUser(host.getID(), pseudo, host.getAddress(), host.getPort());
+            cxt.getHostUser().setPseudo(pseudo);
             cxt.setDiscoveryState(DiscoveryState.CONNECTED);
             return true;
         }
@@ -181,6 +184,7 @@ public final class NetworkDiscoverer implements AutoCloseable {
         return switch (state) {
             case ACCEPTANCE_RECEIVED -> {
                 cxt.setDiscoveryState(DiscoveryState.CONNECTED);
+                cxt.getHostUser().setPseudo(pseudo);
                 yield true;
             }
             case REJECTION_RECEIVED -> {
@@ -211,9 +215,18 @@ public final class NetworkDiscoverer implements AutoCloseable {
         );
 
         cxt.getTransportService().broadcast(msg);
-        cxt.getTransportService().stop();
         cxt.getContactList().clear();
         cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
+    }
+
+    public boolean stop(){
+        if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
+            disconnect();
+        }else if (cxt.getDiscoveryState() != DiscoveryState.DISCONNECTED){
+            return false;
+        }
+        cxt.getTransportService().stop();
+        return true;
     }
 
     public boolean isConnected(){

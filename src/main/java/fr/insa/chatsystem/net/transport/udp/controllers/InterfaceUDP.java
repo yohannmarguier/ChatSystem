@@ -32,7 +32,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
     protected final SenderUDP senderUDP;
 
     /** Thread running the server listening loop. */
-    protected final Thread listeningThread;
+    protected Thread listeningThread;
 
     /**
      * Creates a new UDP interface bound to the given port.
@@ -50,7 +50,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         this.serverUDP = new ServerUDP(ioCxt);
         this.senderUDP = new SenderUDP(ioCxt.getSocket());
 
-        this.listeningThread = new Thread(serverUDP, "UDP-Server-Thread-" + port);
+
         ioCxt.getManager().subscribe(this);
     }
 
@@ -65,6 +65,8 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         } catch (IOException e) {
             throw new RuntimeException("Failed to open UDP sender", e);
         }
+
+        this.listeningThread = new Thread(serverUDP, "UDP-Server-Thread-" + port);
         listeningThread.start();
     }
 
@@ -126,6 +128,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
             return true;
         } catch (IOException e) {
             // Could be logged if needed
+            System.out.println("BroadCast failed: " + e);
             return false;
         }
     }
@@ -150,5 +153,9 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
         if (address != null) {
             serverUDP.removeIgnoredAddress(address);
         }
+    }
+
+    public boolean isStarted(){
+        return this.isStarted();
     }
 }
