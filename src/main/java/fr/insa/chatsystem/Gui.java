@@ -48,7 +48,7 @@ public class Gui implements ContactList.Listener{
      */
     @Override
     public void onUserAdded(User user) {
-
+        
         // Displays the conversation of the user
         gui.apply(new GuiUpdate.ConversationUpserted(
                 new ConversationSummaryUI(

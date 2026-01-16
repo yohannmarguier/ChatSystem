@@ -64,13 +64,26 @@ public class AppActionDispatcher {
                 case GuiAction.Disconnect d-> {
                     handleHostUserDisconnection(d);
                 }
-                case GuiAction.SendText t ->{
+                case GuiAction.SendText t ->{// selon ton archi
+                    if (appContext.contactList().getUserFromUUID(UUID.fromString(t.conversationId())) == null) {
+                        gui.apply(new GuiUpdate.Toast(ToastLevel.ERROR, "USER "+t.conversationId()+" is offline"));
+                        return;
+                    }
                     appContext.messenger().sendMessage(UUID.fromString(t.conversationId()), t.text());
                 }
                 case GuiAction.SendImage i -> {
+                    if (appContext.contactList().getUserFromUUID(UUID.fromString(i.conversationId())) == null) {
+                        gui.apply(new GuiUpdate.Toast(ToastLevel.ERROR, "USER "+i.conversationId()+" is offline"));
+                        return;
+                    }
                     appContext.messenger().sendImage(UUID.fromString(i.conversationId()), null);
                 }
                 case GuiAction.SetReaction r -> {
+                    if (appContext.contactList().getUserFromUUID(UUID.fromString(r.conversationId())) == null) {
+                        gui.apply(new GuiUpdate.Toast(ToastLevel.ERROR, "USER "+r.conversationId()+" is offline"));
+                        return;
+                    }
+
                     String key = r.conversationId() + "::" + r.messageId();
 
                     // Map<String, String> myReactions = new HashMap<>();

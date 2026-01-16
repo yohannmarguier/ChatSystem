@@ -107,6 +107,8 @@ public final class MessengerPresenter {
                 state.selectedConversationId()
         );
 
-        view.composer().setEnabledForConversation(state.selectedConversationId() != null);
+        String cid = state.selectedConversationId();
+        boolean enabled = cid != null && state.isOnline(cid);
+        view.composer().setEnabledForConversation(enabled);
     }
 }
