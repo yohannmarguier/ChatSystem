@@ -28,6 +28,7 @@ public class GuiMessagingEventHandler implements MessagingListener {
      */
     @Override
     public void onTextMessageReceived(TextMsg msg) {
+
         gui.apply(
                 new GuiUpdate.MessageAppended(
                         msg.getOwner().toString(),

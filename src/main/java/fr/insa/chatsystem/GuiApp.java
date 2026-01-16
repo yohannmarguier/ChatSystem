@@ -60,22 +60,6 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
         }
     }
 
-
-
-    private void setShutdownHook(){
-        // disconnection
-        Runtime.getRuntime().addShutdownHook(
-                new Thread(() -> {
-                    try {
-                        messenger.close();
-                        discoverer.disconnect();
-                    } catch (Exception e) {
-                        LOG.warn("Error during shutdown disconnect", e);
-                    }
-                })
-        );
-    }
-
     private void loadAllConversations(){
         List<Contact> contacts = db.getAllContacts();
 

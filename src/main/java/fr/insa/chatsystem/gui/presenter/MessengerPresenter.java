@@ -70,6 +70,10 @@ public final class MessengerPresenter {
                         r.conversationId(), r.messageId(), r.reactions(), r.myReactionEmojiOrNull()
                 );
             }
+            case GuiUpdate.ConversationPresenceUpdated p -> {
+                store.state().setOnline(p.conversationId(), p.online());
+                changed = true;
+            }
             default -> { /* ignore */ }
         }
 
@@ -92,7 +96,11 @@ public final class MessengerPresenter {
             return tb.compareTo(ta);     // DESC
         });
 
-        view.conversationList().render(list, state.selectedConversationId());
+        view.conversationList().render(
+                new ArrayList<>(state.conversations()),
+                state.selectedConversationId(),
+                state::isOnline
+        );
 
         view.messageList().render(
                 state.messagesForSelectedConversation(),

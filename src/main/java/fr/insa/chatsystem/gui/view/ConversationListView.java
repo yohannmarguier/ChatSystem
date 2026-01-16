@@ -12,6 +12,7 @@ import java.awt.event.ActionEvent;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class ConversationListView extends JPanel {
 
@@ -27,6 +28,8 @@ public final class ConversationListView extends JPanel {
 
     // prevents placeholder changes from triggering filtering logic
     private boolean suppressDocEvents = false;
+
+    private Function<String, Boolean> lastOnlineFn = id -> false;
 
     public ConversationListView() {
         setLayout(new BorderLayout());
@@ -58,7 +61,7 @@ public final class ConversationListView extends JPanel {
                 // BUT: do not touch "filter" here if you want to keep the last active filter while unfocused.
                 // You asked: filter applies only when selected => so we clear it on focus lost.
                 filter = "";
-                render(lastConversations, lastSelectedIdOrNull);
+                render(lastConversations, lastSelectedIdOrNull, lastOnlineFn);
 
                 // If you also want placeholder back visually, do it without triggering doc events
                 if (search.getText().trim().isEmpty()) {
@@ -76,7 +79,9 @@ public final class ConversationListView extends JPanel {
         this.onSelect = onSelect;
     }
 
-    public void render(List<ConversationSummaryUI> conversations, String selectedIdOrNull) {
+    public void render(List<ConversationSummaryUI> conversations, String selectedIdOrNull,
+                       Function<String, Boolean> isOnlineByConversationId) {
+        this.lastOnlineFn = (isOnlineByConversationId == null) ? (id -> false) : isOnlineByConversationId;
         this.lastConversations = (conversations == null) ? List.of() : conversations;
         this.lastSelectedIdOrNull = selectedIdOrNull;
 
@@ -88,10 +93,10 @@ public final class ConversationListView extends JPanel {
         for (var c : lastConversations) {
             if (!matchesFilter(c)) continue;
 
-            boolean selected = lastSelectedIdOrNull != null
-                    && lastSelectedIdOrNull.equals(c.conversationId());
+            boolean selected = lastSelectedIdOrNull != null && lastSelectedIdOrNull.equals(c.conversationId());
+            boolean online = isOnlineByConversationId != null && Boolean.TRUE.equals(isOnlineByConversationId.apply(c.conversationId()));
 
-            ConversationRowView row = new ConversationRowView(c, selected);
+            ConversationRowView row = new ConversationRowView(c, selected, online); // ✅ new ctor
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
             row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
@@ -114,6 +119,7 @@ public final class ConversationListView extends JPanel {
         repaint();
     }
 
+
     private void onSearchChanged() {
         if (suppressDocEvents) return;
 
@@ -133,7 +139,7 @@ public final class ConversationListView extends JPanel {
             filter = raw.toLowerCase(Locale.ROOT);
         }
 
-        render(lastConversations, lastSelectedIdOrNull);
+        render(lastConversations, lastSelectedIdOrNull, lastOnlineFn);
     }
 
     private boolean matchesFilter(ConversationSummaryUI c) {

@@ -15,6 +15,17 @@ public final class AppState {
     private final Map<String, ConversationSummaryUI> conversations = new LinkedHashMap<>();
     private final Map<String, List<MessageUI>> messagesByConversation = new HashMap<>();
 
+    private final Map<String, Boolean> onlineByConversation = new HashMap<>();
+
+    public boolean isOnline(String conversationId) {
+        return onlineByConversation.getOrDefault(conversationId, false);
+    }
+
+    public void setOnline(String conversationId, boolean online) {
+        onlineByConversation.put(conversationId, online);
+    }
+
+
     public String selectedConversationId() {
         return selectedConversationId;
     }
