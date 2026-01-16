@@ -191,15 +191,12 @@ public class ChatroomController implements MessagingListener, ContactList.Listen
     }
 
     @Override
-    public void onUserRemoved() {
+    public void onUserRemoved(User user) {
 
     }
 
     @Override
-    public void onPseudoChange() {
-        List<User> users = ContactList.getInstance().getConnectedUsers();
-        for (User user : users) {
-            contactRepository.upsertContact(new Contact(user.getID(), user.getPseudo()));
-        }
+    public void onPseudoChange(User user,  String oldPseudo, String newPseudo) {
+        contactRepository.upsertContact(new Contact(user.getID(), newPseudo));
     }
 }

@@ -43,11 +43,6 @@ public class Gui implements ContactList.Listener{
     }
 
 
-
-
-
-
-
     /**
      * @param user
      */
@@ -66,23 +61,34 @@ public class Gui implements ContactList.Listener{
         ));
 
         // Display the green light = user connected
+
+        gui.apply(
+                new GuiUpdate.ConversationPresenceUpdated(
+                        user.getID().toString(),
+                        true
+                )
+        );
     }
 
     /**
      *
      */
     @Override
-    public void onUserRemoved() {
+    public void onUserRemoved(User user) {
         // Switch the light of the user in green.
-
-        
+        gui.apply(
+                new GuiUpdate.ConversationPresenceUpdated(
+                        user.getID().toString(),
+                        true
+                )
+        );
     }
 
     /**
      *
      */
     @Override
-    public void onPseudoChange() {
+    public void onPseudoChange(User user, String oldPseudo, String newPseudo) {
 
     }
 }

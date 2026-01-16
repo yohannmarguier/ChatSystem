@@ -22,8 +22,8 @@ public class ContactList implements JSONSerializable {
     /** Provides interface for Observer design pattern. */
     public interface Listener{
         void onUserAdded(User user);
-        void onUserRemoved();
-        void onPseudoChange();
+        void onUserRemoved(User user);
+        void onPseudoChange(User user, String oldPseudo, String newPseudo);
     }
 
     /** listeners is the notify list. It stores every instance which has subscribed for listening the ContactList. */
@@ -114,18 +114,18 @@ public class ContactList implements JSONSerializable {
     /**
      * Calls the onUserRemoved() method for every subscriber.
      */
-    protected void notifyUserRemoved(){
+    protected void notifyUserRemoved(User user){
         for(Listener l : listeners){
-            l.onUserRemoved();
+            l.onUserRemoved(user);
         }
     }
 
     /**
      * Calls the onPseudoChange() method for every subscriber.
      */
-    private void notifyPseudoChange(){
+    private void notifyPseudoChange(User  user, String oldPseudo, String newPseudo){
         for(Listener l : listeners){
-            l.onPseudoChange();
+            l.onPseudoChange(user, oldPseudo,  newPseudo);
         }
     }
 
@@ -207,7 +207,7 @@ public class ContactList implements JSONSerializable {
         this.removeUser(formerPseudo);
         user.setPseudo(new_pseudo);
         this.connectedUsersList.put(new_pseudo, user);
-        notifyPseudoChange();
+        notifyPseudoChange(user, formerPseudo, new_pseudo);
         return true;
     }
 
@@ -219,12 +219,12 @@ public class ContactList implements JSONSerializable {
      * @return true if the pseudo was stored in the list else false.
      */
     public boolean removeUser(String pseudo){
-        Object value = this.connectedUsersList.remove(pseudo);
+        User value = this.connectedUsersList.remove(pseudo);
         if(value == null){
             // the pseudo was not stored in the list.
             return false;
         }
-        notifyUserRemoved();
+        notifyUserRemoved(value);
         return true;
     }
 
@@ -263,8 +263,11 @@ public class ContactList implements JSONSerializable {
 
     public void copyFromJSON(JSONObject json) throws JSONException {
         this.connectedUsersList = new HashMap<>();
+
         for(String key : json.keySet()){
-            this.connectedUsersList.put(key, User.peerFromJSON(json.getJSONObject(key)));
+            User newuser = User.peerFromJSON(json.getJSONObject(key));
+            this.connectedUsersList.put(key, newuser);
+            notifyUserAdded(newuser);
         }
     }
 

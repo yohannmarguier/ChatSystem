@@ -539,12 +539,12 @@ public class GuiApp implements MessagingListener, ContactList.Listener{
     }
 
     @Override
-    public void onUserRemoved() {
+    public void onUserRemoved(User user) {
 
     }
 
     @Override
-    public void onPseudoChange() {
+    public void onPseudoChange(User user, String oldPseudo,  String newPseudo) {
 
     }
 }
