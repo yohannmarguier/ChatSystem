@@ -122,15 +122,19 @@ public class Gui implements ContactList.Listener{
      */
     @Override
     public void onUserAdded(User user) {
+        String lastMessage;
+        try{
+             lastMessage = appContext.db().getLastMessageFrom(user.getID()).getContent();
+        }catch(NoSuchElementException e){
+             lastMessage = "";
+        }
 
-        Message lastMessage = appContext.db().getLastMessageFrom(user.getID());
-        
         // Displays the conversation of the user
         gui.apply(new GuiUpdate.ConversationUpserted(
                 new ConversationSummaryUI(
                         user.getID().toString(),
                         user.getPseudo(),
-                        lastMessage.getContent(),
+                        lastMessage,
                         Instant.now(),
                         0
                 )
