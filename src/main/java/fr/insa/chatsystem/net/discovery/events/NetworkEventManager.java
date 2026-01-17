@@ -1,7 +1,5 @@
 package fr.insa.chatsystem.net.discovery.events;
 
-import fr.insa.chatsystem.net.discovery.events.models.*;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 

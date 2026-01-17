@@ -4,7 +4,6 @@ import fr.insa.chatsystem.db.api.DBListener;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Message;
 import fr.insa.chatsystem.db.models.Reaction;
-import fr.insa.chatsystem.net.discovery.events.models.*;
 
 import java.util.ArrayList;
 

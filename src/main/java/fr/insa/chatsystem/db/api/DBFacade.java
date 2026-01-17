@@ -9,12 +9,12 @@ import fr.insa.chatsystem.db.models.Chatroom;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
+import fr.insa.chatsystem.net.discovery.events.ConnectionInitMsg;
 import fr.insa.chatsystem.net.discovery.events.NetworkListener;
-import fr.insa.chatsystem.net.discovery.events.models.*;
+import fr.insa.chatsystem.net.discovery.events.PseudoRequestMsg;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
 
 import java.sql.SQLException;
-import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 

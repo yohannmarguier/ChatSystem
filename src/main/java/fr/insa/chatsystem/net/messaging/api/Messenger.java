@@ -41,7 +41,8 @@ public class Messenger {
 
     /** Context providing transport/session services and dependencies for messaging. */
     private final MessagingContext cxt;
-    private static final int listeningPort = 5678;
+    private static final int DEFAULT_LISTENING_PORT = 5678;
+    private final int listeningPort;
 
     /**
      * Creates a new messenger facade.
@@ -49,6 +50,11 @@ public class Messenger {
      * @param contactList is the ContactList of the connected users
      */
     public Messenger(ContactList contactList) {
+        this(contactList, DEFAULT_LISTENING_PORT);
+    }
+
+    public Messenger(ContactList contactList, int listeningPort) {
+        this.listeningPort = validatePort(listeningPort);
         this.cxt = new MessagingContext(new MessagingEventManager(), new InterfaceTCP() {
             @Override
             public void onMessage(ConnectionInfo c, TCPFrame frame) {
@@ -58,7 +64,7 @@ public class Messenger {
         }, contactList);
 
         MessagingView.initialize(cxt);
-        cxt.getTransportService().startServer(listeningPort);
+        cxt.getTransportService().startServer(this.listeningPort);
     }
 
     /**
@@ -235,5 +241,12 @@ public class Messenger {
     public void unsubscribe(MessagingListener listener) {
         Objects.requireNonNull(listener, "listener");
         cxt.getEventManager().unsubscribe(listener);
+    }
+
+    private static int validatePort(int port) {
+        if (port <= 0 || port > 65535) {
+            throw new IllegalArgumentException("Invalid TCP port: " + port);
+        }
+        return port;
     }
 }

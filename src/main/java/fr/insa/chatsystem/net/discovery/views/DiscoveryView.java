@@ -1,8 +1,7 @@
 package fr.insa.chatsystem.net.discovery.views;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
-import fr.insa.chatsystem.net.discovery.events.NetworkListener;
-import fr.insa.chatsystem.net.discovery.events.models.*;
+import fr.insa.chatsystem.net.discovery.events.*;
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.Logger;
 

@@ -1,6 +1,5 @@
 package fr.insa.chatsystem.net.discovery.events;
 
-import fr.insa.chatsystem.net.discovery.events.models.*;
 import org.json.JSONObject;
 
 import java.util.HashMap;

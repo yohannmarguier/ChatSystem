@@ -1,10 +1,7 @@
 package fr.insa.chatsystem.net.discovery.core;
 
 import fr.insa.chatsystem.net.discovery.config.DiscoveryConfig;
-import fr.insa.chatsystem.net.discovery.events.NetworkListener;
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgFactory;
-import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.discovery.events.models.*;
+import fr.insa.chatsystem.net.discovery.events.*;
 import fr.insa.chatsystem.net.discovery.models.User;
 import fr.insa.chatsystem.net.discovery.views.DiscoveryView;
 import fr.insa.chatsystem.net.transport.udp.controllers.InterfaceUDP;

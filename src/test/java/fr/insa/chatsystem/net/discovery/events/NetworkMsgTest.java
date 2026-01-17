@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.discovery.events.models;
+package fr.insa.chatsystem.net.discovery.events;
 
 import static org.junit.jupiter.api.Assertions.*;
 

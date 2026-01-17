@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * and the serverSocket is wrapped by ReceiverUDP. No SenderUDP is used here
  * so that we only validate ReceiverUDP's behavior.
  */
-class ReceiverUDPTest {
+class  ReceiverUDPTest {
 
     private DatagramSocket serverSocket;
     private DatagramSocket clientSocket;
