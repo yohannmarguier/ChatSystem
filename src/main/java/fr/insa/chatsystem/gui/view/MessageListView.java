@@ -71,7 +71,11 @@ public final class MessageListView extends JPanel {
                     maxBubbleWidth,
                     (msgId, emojiOrNull) -> onReact.accept(msgId, emojiOrNull)
             ));
+            add(Box.createVerticalStrut(2)); // petite respiration avant l'heure
+            add(buildTimestampRow(m));
         }
+
+        add(Box.createVerticalStrut(6));
 
         revalidate();
         repaint();
@@ -79,6 +83,29 @@ public final class MessageListView extends JPanel {
         if (conversationChanged || wasAtBottom) {
             scrollToBottom();
         }
+    }
+
+    private JComponent buildTimestampRow(MessageUI m) {
+        boolean mine = m.isMine();
+
+        JLabel time = new JLabel(formatTime(m.timestamp()));
+        time.setFont(time.getFont().deriveFont(Font.PLAIN, 11.5f));
+        time.setForeground(new Color(0x8E8E93)); // iOS secondary label
+
+        JPanel row = new JPanel(new FlowLayout(mine ? FlowLayout.RIGHT : FlowLayout.LEFT, 6, 0));
+        row.setOpaque(false);
+        row.add(time);
+
+        // marge horizontale comme tes bulles (optionnel)
+        row.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+        return row;
+    }
+
+    private static String formatTime(java.time.Instant ts) {
+        if (ts == null) return "";
+        var paris = java.time.ZoneId.of("Europe/Paris");
+        var t = java.time.ZonedDateTime.ofInstant(ts, paris).toLocalTime();
+        return java.time.format.DateTimeFormatter.ofPattern("HH:mm").format(t);
     }
 
     private int computeMaxBubbleWidth() {
