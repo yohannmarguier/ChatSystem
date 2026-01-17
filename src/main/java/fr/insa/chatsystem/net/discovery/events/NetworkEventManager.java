@@ -90,4 +90,28 @@ public class NetworkEventManager {
             }
         }
     }
+
+    public void notifyNewUserAccepted(ConnectionInitMsg msg){
+        for (NetworkListener l: listeners){
+            l.onNewUserAccepted(msg);
+        }
+    }
+
+    public void notifyNewUserDenied(ConnectionInitMsg msg){
+        for (NetworkListener l: listeners){
+            l.onNewUserDenied(msg);
+        }
+    }
+
+    public void notifyPseudoValidated(PseudoRequestMsg msg){
+        for (NetworkListener l: listeners){
+            l.onPseudoValidated(msg);
+        }
+    }
+
+    public void notifyPseudoDenied(PseudoRequestMsg msg){
+        for (NetworkListener l: listeners){
+            l.onPseudoDenied(msg);
+        }
+    }
 }
