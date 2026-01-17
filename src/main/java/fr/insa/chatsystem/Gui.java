@@ -27,7 +27,7 @@ public class Gui implements ContactList.Listener{
     public Gui(AppContext appContext) {
         this.appContext = appContext;
         this.bootstrap = new GuiBootstrap();
-        this.gui = new SwingGuiFacade(bootstrap);
+        this.gui = new SwingGuiFacade(bootstrap, appContext.contactList().getHostUser().getID().toString());
 
         appContext.networker().subscribe(networkEventHandler =  new GuiNetworkEventHandler(appContext));
         appContext.messenger().subscribe(messagingEventHandler = new GuiMessagingEventHandler(appContext, gui));

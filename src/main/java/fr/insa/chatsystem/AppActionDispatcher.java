@@ -130,6 +130,41 @@ public class AppActionDispatcher {
                     gui.apply(new GuiUpdate.ConversationSelected(c.conversationId()));
                     appContext.setSelectedChatroom(appContext.db().openChatroom(UUID.fromString(c.conversationId())));
                 }
+                case GuiAction.ChangePseudo cp -> {
+                    String pseudo = cp.newPseudo().trim();
+                    if (pseudo.isEmpty()) {
+                        gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo required"));
+                        return;
+                    }
+
+                    //boolean ok = backend.tryChangePseudo(pseudo); // <-- ta fonction bool
+                    boolean ok = appContext.networker().changePseudo(pseudo);
+                    if (!ok) {
+                        gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo is already used"));
+                        return;
+                    }
+
+                    gui.apply(new GuiUpdate.PseudoChanged(pseudo));
+                    gui.apply(new GuiUpdate.ConversationUpserted(
+                            new ConversationSummaryUI(
+                                    cp.conversationId(),
+                                    pseudo,
+                                    "",
+                                    Instant.now(),
+                                    0
+                            )
+                    ));
+
+                    gui.apply(
+                            new GuiUpdate.ConversationPresenceUpdated(
+                                    cp.conversationId(),
+                                    true
+                            )
+                    );
+                    // optionnel : toast
+                    // gui.apply(new GuiUpdate.Toast(ToastLevel.INFO, "Pseudo updated"));
+                    return;
+                }
             }
         });
     }

@@ -37,6 +37,12 @@ public final class MessengerPresenter {
 
         view.setOnDisconnect(() -> actions.onAction(new GuiAction.Disconnect()));
 
+        // dans MessengerPresenter ctor (après les autres)
+        view.setOnChangePseudo( newPseudo -> {
+            String hid = store.state().getHostId();
+            actions.onAction(new GuiAction.ChangePseudo(hid, newPseudo));
+        });
+
         render();
     }
 
@@ -73,6 +79,17 @@ public final class MessengerPresenter {
             case GuiUpdate.ConversationPresenceUpdated p -> {
                 store.state().setOnline(p.conversationId(), p.online());
                 changed = true;
+            }
+            // dans onUpdate switch :
+            case GuiUpdate.PseudoChanged p -> {
+                view.closeChangePseudoDialog();
+                // optionnel: toast succès
+                // actions / store: tu peux aussi stocker le pseudo courant si tu veux l’afficher
+                changed = false;
+            }
+            case GuiUpdate.PseudoChangeFailed err -> {
+                view.showChangePseudoError(err.message());
+                changed = false;
             }
             default -> { /* ignore */ }
         }

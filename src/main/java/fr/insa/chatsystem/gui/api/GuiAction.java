@@ -1,12 +1,13 @@
 package fr.insa.chatsystem.gui.api;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * User intents emitted by the GUI to the core.
  */
 public sealed interface GuiAction
-        permits GuiAction.Close, GuiAction.Connect, GuiAction.Disconnect, GuiAction.SelectConversation, GuiAction.SendImage, GuiAction.SendText, GuiAction.SetReaction {
+        permits GuiAction.ChangePseudo, GuiAction.Close, GuiAction.Connect, GuiAction.Disconnect, GuiAction.SelectConversation, GuiAction.SendImage, GuiAction.SendText, GuiAction.SetReaction {
 
     record Connect(String requestedPseudo) implements GuiAction {
         public Connect {
@@ -59,6 +60,11 @@ public sealed interface GuiAction
         }
     }
 
-
+    record ChangePseudo(String conversationId, String newPseudo) implements GuiAction {
+        public ChangePseudo {
+            Objects.requireNonNull(newPseudo, "newPseudo");
+            Objects.requireNonNull(conversationId, "conversationId");
+        }
+    }
 }
 

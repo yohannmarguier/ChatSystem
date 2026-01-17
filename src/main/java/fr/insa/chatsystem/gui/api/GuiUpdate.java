@@ -7,16 +7,7 @@ import java.util.Objects;
  * Incremental events emitted by the core to update the GUI.
  */
 public sealed interface GuiUpdate
-        permits GuiUpdate.ConnectionStateChanged,
-        GuiUpdate.ConversationPresenceUpdated,
-        GuiUpdate.ConversationRemoved,
-        GuiUpdate.ConversationSelected,
-        GuiUpdate.ConversationUpserted,
-        GuiUpdate.MessageAppended,
-        GuiUpdate.MessageDeliveryUpdated,
-        GuiUpdate.MessageReactionsUpdated,
-        GuiUpdate.ShowScreen,
-        GuiUpdate.Toast {
+        permits GuiUpdate.ConnectionStateChanged, GuiUpdate.ConversationPresenceUpdated, GuiUpdate.ConversationRemoved, GuiUpdate.ConversationSelected, GuiUpdate.ConversationUpserted, GuiUpdate.MessageAppended, GuiUpdate.MessageDeliveryUpdated, GuiUpdate.MessageReactionsUpdated, GuiUpdate.PseudoChangeFailed, GuiUpdate.PseudoChanged, GuiUpdate.ShowScreen, GuiUpdate.Toast {
 
     record ShowScreen(Screen screen) implements GuiUpdate {
         public ShowScreen {
@@ -108,5 +99,9 @@ public sealed interface GuiUpdate
             java.util.Objects.requireNonNull(conversationId, "conversationId");
         }
     }
+
+    record PseudoChanged(String newPseudo) implements GuiUpdate {}
+
+    record PseudoChangeFailed(String message) implements GuiUpdate {}
 }
 
