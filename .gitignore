@@ -25,6 +25,8 @@ dist/
 *.tmp
 *.cache
 *.swp
+*.db
+*.txt
 
 # =========================
 # Systèmes d'exploitation
@@ -51,3 +53,5 @@ Desktop.ini
 .gradle/
 .mvn/
 .env
+chat.db
+uuid.txt

@@ -1,111 +1,146 @@
 package fr.insa.chatsystem;
 
+import fr.insa.chatsystem.db.api.DBFacade;
+import fr.insa.chatsystem.gui.api.*;
+import fr.insa.chatsystem.gui.app.GuiBootstrap;
+import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
+import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
+import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
+import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.messaging.api.Messenger;
+import fr.insa.chatsystem.tempapps.AppMessaging;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import javax.swing.*;
 import java.io.IOException;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.net.SocketException;
-import java.util.Collections;
-import java.util.Enumeration;
-import java.util.Scanner;
+import java.net.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.*;
 
-import fr.insa.chatsystem.controllers.PeerNetworkManager;
-import fr.insa.chatsystem.models.ContactList;
-import fr.insa.chatsystem.models.PseudoAlreadyExistsException;
-import jdk.jshell.spi.ExecutionControlProvider;
 
-public class App
-{
-    public static int PORT = 8888;
+public final class App {
 
-    public static void main(String[] args)
-    {
-        if(args.length < 1) {
-            System.err.println("Usage: java App <IP> <port>");
-            System.exit(1);
-        }
+    private static final Logger LOG = LogManager.getLogger(App.class);
+    private static final ContactList contactList = ContactList.getInstance();
 
-        App.printAddresses();
+    public static void main(String[] args) throws Exception {
+        //DiscoveryApp.start(args);
+        //AppMessaging.run(args);
+        //GuiTestApp.run(args);
 
-        System.out.println( "\nChatSystem Starting\n" );
-        int id = Integer.parseInt(args[0]);
-        boolean bValidPseudo = false;
-        Scanner scanner = new Scanner(System.in);
-        String pseudonym = null;
+        //GuiApp app = new GuiApp(args[0]);
+        //app.run(args[0]);
 
-        // Initialize Connection
-        PeerNetworkManager manager = new PeerNetworkManager(id, App.PORT);
-        Runtime.getRuntime().addShutdownHook(new Thread(manager::stop));
+        /**
+         * Host User creation
+         */
+        InetAddress localIp = findLocalIpv4()
+                .orElseThrow(() -> new IllegalStateException(
+                        "No suitable IPv4 address found (non-loopback)."));
+        User hostUser = new User(loadOrCreateUUID(args[0]), "NotYetDefined-Not", User.Type.HOST, localIp, NetworkDiscoverer.DEFAULT_DISCOVERY_PORT);
 
-        while(!bValidPseudo) {
-            // Users informations
-            System.out.println("---------------------------------------------------------------------------");
-            System.out.print("Enter a pseudonym: ");
-             pseudonym = scanner.nextLine();
+        /**
+         * App context Setting up
+         */
+        NetworkDiscoverer networker = new NetworkDiscoverer(hostUser, LOG);
+        Messenger messenger = new Messenger(contactList);
+        DBFacade db = new DBFacade(messenger, args[0]);
 
-            try {
-                manager.start(pseudonym);
-                bValidPseudo = true;
-            } catch (IOException e) {
-                e.printStackTrace();
-            } catch (PseudoAlreadyExistsException e){
-                System.out.println("Pseudo Already Exists");
+        AppContext appContext = new AppContext(networker, messenger, db, contactList, new HashMap<>());
+
+        /**
+         * Shutdown Hook
+         */
+        setShutdownHook(networker, messenger, db);
+
+        /**
+         * Apps setting up
+         */
+        ConsoleApp consoleApp = new ConsoleApp(appContext) ;
+        Gui guiApp = new Gui(appContext);
+        guiApp.run();
+
+        consoleApp.run();
+        safeClose(networker, messenger, db);
+    }
+
+    private static void setShutdownHook(NetworkDiscoverer networker, Messenger messenger, DBFacade db) {
+        // disconnection
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(() -> {
+                    App.safeClose(networker, messenger, db);
+                })
+        );
+    }
+
+    public static void safeClose(NetworkDiscoverer networker, Messenger messenger, DBFacade db){
+        try {
+            messenger.close();
+            boolean success = networker.stop();
+            int cFail = 0;
+            while(!success && cFail < 10){
+                success = networker.stop();
+                cFail++;
             }
-        }
-
-        boolean bRunning = true;
-        while(bRunning) {
-            System.out.print(pseudonym +">>");
-            String command =  scanner.nextLine();
-
-            String[] arguments = command.split(" ");
-            switch (arguments[0]) {
-                case "quit":
-                    bRunning = false;
-                    manager.stop();
-                    break;
-                case "np":
-                    if(arguments.length != 2) {
-                        System.err.println("Wrong number of arguments : new-pseudonym <new-pseudonym>");
-                    }
-                    try{
-                        bValidPseudo = manager.requestPseudo(arguments[1]);
-                        if(bValidPseudo) {
-                            pseudonym = arguments[1];
-                            System.out.println("New pseudonym accepted");
-                        }else{
-                            System.out.println("New pseudonym not accepted");
-                        }
-                    }catch(IOException e){
-                        e.printStackTrace();
-                    }
-                    break;
-                case "ls":
-                    ContactList.getInstance().print();
-                    break;
-                default:
-                    System.out.println("Invalid command");
-                    break;
-            }
+            if(cFail == 10)
+                System.out.println("[APP] Network Discoverer not correctly close");
+        } catch (Exception e) {
+            LOG.warn("Error during shutdown disconnect", e);
         }
     }
 
-     public static void printAddresses(){
-        try{
-            Enumeration en = NetworkInterface.getNetworkInterfaces();
-            while(en.hasMoreElements()){
-                NetworkInterface ni=(NetworkInterface) en.nextElement();
-                Enumeration ee = ni.getInetAddresses();
-                for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
-                    String str = ia.getHostAddress();
+    private static UUID loadOrCreateUUID(String session) {
+        Path uuidPath = Paths.get("uuid"+ session +".txt");
+        try {
+            if (Files.exists(uuidPath)) {
+                return UUID.fromString(Files.readString(uuidPath).trim());
+            }
 
-                    // only addresses like xxx.xxx.xxx.xxx
-                    if (str.matches("^([0-9]{1,3}\\.){3}[0-9]{1,3}$") && !str.equals("127.0.0.1")) {
-                        System.out.println(str);
+            UUID uuid = UUID.randomUUID();
+            Files.writeString(uuidPath, uuid.toString());
+            return uuid;
+
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Unable to load or create client UUID", e);
+        }
+    }
+
+    private static Optional<InetAddress> findLocalIpv4() {
+        try {
+            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+            if (ifaces == null) return Optional.empty();
+
+            List<InetAddress> candidates = new ArrayList<>();
+
+            while (ifaces.hasMoreElements()) {
+                NetworkInterface ni = ifaces.nextElement();
+
+                // Filter out interfaces that should not be used for peer discovery.
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+
+                // Gather IPv4 addresses.
+                for (InetAddress addr : Collections.list(ni.getInetAddresses())) {
+                    if (addr instanceof Inet4Address && !addr.isLoopbackAddress()) {
+                        candidates.add(addr);
                     }
                 }
             }
-        }catch (SocketException e){
-            e.printStackTrace();
+
+            // Prefer private LAN addresses first (more likely to be reachable by peers).
+            return candidates.stream()
+                    .filter(InetAddress::isSiteLocalAddress)
+                    .findFirst()
+                    .or(() -> candidates.stream().findFirst());
+
+        } catch (SocketException e) {
+            LOG.error("Failed to enumerate network interfaces", e);
+            return Optional.empty();
         }
+
     }
 }
