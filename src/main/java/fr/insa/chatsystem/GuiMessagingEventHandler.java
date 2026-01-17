@@ -45,7 +45,7 @@ public class GuiMessagingEventHandler implements MessagingListener {
 
         // maj de la conv.
         gui.apply(new GuiUpdate.ConversationUpserted(
-                new ConversationSummaryUI(msg.getTargetID().toString(), appContext.db().getPseudoFromUUID(msg.getOwner()),
+                new ConversationSummaryUI(msg.getOwner().toString(), appContext.db().getPseudoFromUUID(msg.getOwner()),
                         msg.getContent(), Instant.now(), 0)
         ));
     }

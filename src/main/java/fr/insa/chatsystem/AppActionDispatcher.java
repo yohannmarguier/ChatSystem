@@ -160,7 +160,6 @@ public class AppActionDispatcher {
                                     true
                             )
                     );
-                    System.out.println("test");
                     // optionnel : toast
                     // gui.apply(new GuiUpdate.Toast(ToastLevel.INFO, "Pseudo updated"));
                     return;
