@@ -1,11 +1,10 @@
-package fr.insa.chatsystem.net.discovery.models;
+package fr.insa.chatsystem.net.discovery;
 
 import fr.insa.chatsystem.net.JSONSerializable;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

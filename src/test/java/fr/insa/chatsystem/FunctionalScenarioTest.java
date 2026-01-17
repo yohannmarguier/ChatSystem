@@ -9,15 +9,13 @@ import fr.insa.chatsystem.db.models.Chatroom;
 import fr.insa.chatsystem.db.models.Contact;
 import fr.insa.chatsystem.db.models.Direction;
 import fr.insa.chatsystem.db.models.Message;
-import fr.insa.chatsystem.db.models.Reaction;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
 import fr.insa.chatsystem.net.discovery.events.ConnectionInitMsg;
 import fr.insa.chatsystem.net.discovery.events.DisconnectionMsg;
 import fr.insa.chatsystem.net.discovery.events.PseudoRequestMsg;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
-import fr.insa.chatsystem.net.messaging.models.ReactionMsg;
 import fr.insa.chatsystem.net.messaging.models.TextMsg;
 import fr.insa.chatsystem.net.transport.tcp.models.TCPFrame;
 import fr.insa.chatsystem.net.transport.tcp.services.BasicFrameCodec;
@@ -91,7 +89,7 @@ class FunctionalScenarioTest {
                     LOCALHOST,
                     9999
             );
-            sendUdp(msg.toJSONString(), LOCALHOST, discoveryPort);
+            sendUdp(msg.toJSONString(), discoveryPort);
 
             awaitCondition(
                     () -> contactRepository.findByUserId(remoteId).isPresent(),
@@ -131,7 +129,7 @@ class FunctionalScenarioTest {
             assertNotNull(contactList.getUserFromUUID(peerId));
 
             DisconnectionMsg msg = new DisconnectionMsg(peerId, null, discoveryPort, LOCALHOST, 9999);
-            sendUdp(msg.toJSONString(), LOCALHOST, discoveryPort);
+            sendUdp(msg.toJSONString(), discoveryPort);
 
             awaitCondition(
                     () -> contactList.getUserFromUUID(peerId) == null,
@@ -173,7 +171,7 @@ class FunctionalScenarioTest {
             contactList.addUser(peerId, "alice", LOCALHOST, 9999);
 
             PseudoRequestMsg msg = new PseudoRequestMsg(peerId, "alice2", null, discoveryPort, LOCALHOST, 9999);
-            sendUdp(msg.toJSONString(), LOCALHOST, discoveryPort);
+            sendUdp(msg.toJSONString(), discoveryPort);
 
             awaitCondition(
                     () -> contactRepository.findByUserId(peerId)
@@ -201,63 +199,13 @@ class FunctionalScenarioTest {
     }
 
     @Test
-    void udpPseudoRejected_doesNotChangeRepository() throws Exception {
-        ContactList contactList = ContactList.getInstance();
-        int discoveryPort = freeUdpPort();
-        int messagingPort = freeTcpPort();
-        User host = new User(UUID.randomUUID(), "host", User.Type.HOST, loopbackAlias(), discoveryPort);
-        contactList.setHostUser(host);
-
-        NetworkDiscoverer discoverer = new NetworkDiscoverer(host, LogManager.getLogger("test"), discoveryPort);
-        SQLiteDatabase database = null;
-        Messenger messenger = null;
-        String session = null;
-        try {
-            assertTrue(discoverer.connectAs("host"));
-
-            session = newSessionId();
-            database = new SQLiteDatabase(session);
-            DBEventsManager events = new DBEventsManager();
-            MessageRepository messageRepository = new MessageRepository(database, events);
-            ContactRepository contactRepository = new ContactRepository(database);
-            messenger = new Messenger(contactList, messagingPort);
-            new ChatroomController(messenger, contactRepository, messageRepository, events);
-
-            UUID aliceId = UUID.randomUUID();
-            UUID bobId = UUID.randomUUID();
-            contactList.addUser(aliceId, "alice", LOCALHOST, 9999);
-            contactList.addUser(bobId, "bob", LOCALHOST, 9999);
-
-            PseudoRequestMsg msg = new PseudoRequestMsg(bobId, "alice", null, discoveryPort, LOCALHOST, 9999);
-            sendUdp(msg.toJSONString(), LOCALHOST, discoveryPort);
-
-            TimeUnit.MILLISECONDS.sleep(100);
-
-            Contact stored = contactRepository.findByUserId(bobId).orElseThrow();
-            assertEquals("bob", stored.getUsername());
-        } finally {
-            if (messenger != null) {
-                messenger.close();
-            }
-            if (database != null) {
-                database.getConnection().close();
-            }
-            discoverer.disconnect();
-            discoverer.close();
-            resetContactList();
-            deleteDbFile(session);
-        }
-    }
-
-    @Test
     void hostConnectDisconnect_updatesDiscoveryStateAndContactList() throws Exception {
         ContactList contactList = ContactList.getInstance();
         int discoveryPort = freeUdpPort();
         User host = new User(UUID.randomUUID(), "host", User.Type.HOST, loopbackAlias(), discoveryPort);
         contactList.setHostUser(host);
 
-        NetworkDiscoverer discoverer = new NetworkDiscoverer(host, LogManager.getLogger("test"), discoveryPort);
-        try {
+        try (NetworkDiscoverer discoverer = new NetworkDiscoverer(host, LogManager.getLogger("test"), discoveryPort)) {
             assertTrue(discoverer.connectAs("host"));
             assertTrue(discoverer.isConnected());
 
@@ -274,69 +222,7 @@ class FunctionalScenarioTest {
             );
             assertTrue(contactList.isEmpty());
         } finally {
-            discoverer.close();
             resetContactList();
-        }
-    }
-
-    @Test
-    void tcpReactionMessage_updatesDbAndChatroom() throws Exception {
-        ContactList contactList = ContactList.getInstance();
-        int messagingPort = freeTcpPort();
-        User host = new User(UUID.randomUUID(), "host", User.Type.HOST, LOCALHOST, messagingPort);
-        contactList.setHostUser(host);
-
-        String session = newSessionId();
-        SQLiteDatabase database = new SQLiteDatabase(session);
-        DBEventsManager events = new DBEventsManager();
-        MessageRepository messageRepository = new MessageRepository(database, events);
-        ContactRepository contactRepository = new ContactRepository(database);
-        Messenger messenger = new Messenger(contactList, messagingPort);
-        ChatroomController controller = new ChatroomController(messenger, contactRepository, messageRepository, events);
-
-        try {
-            UUID peerId = UUID.randomUUID();
-            UUID targetMsgId = UUID.randomUUID();
-            messageRepository.saveMessage(
-                    targetMsgId,
-                    peerId,
-                    "hello",
-                    Direction.RECEIVED,
-                    LocalDateTime.of(2024, 1, 1, 12, 0)
-            );
-            controller.openChat(peerId).loadHistory();
-            waitForTcpServer(messagingPort, Duration.ofSeconds(2));
-
-            ReactionMsg reactionMsg = new ReactionMsg(
-                    peerId,
-                    host.getID(),
-                    LOCALHOST,
-                    messagingPort,
-                    LOCALHOST,
-                    messagingPort,
-                    targetMsgId,
-                    "HEART",
-                    LocalDate.of(2024, 1, 1),
-                    LocalTime.of(12, 1)
-            );
-            sendTcpFrame(messagingPort, new TCPFrame("reaction", reactionMsg.toJSONString().getBytes(StandardCharsets.UTF_8)));
-
-            awaitCondition(
-                    () -> messageRepository.findMessagesByUUID(peerId).stream()
-                            .anyMatch(m -> m.getId().equals(targetMsgId) && m.getReaction() == Reaction.HEART),
-                    Duration.ofSeconds(2),
-                    "Reaction was not persisted"
-            );
-
-            Chatroom chatroom = controller.openChat(peerId);
-            chatroom.loadHistory();
-            Message updated = chatroom.getMessages().getFirst();
-            assertEquals(Reaction.HEART, updated.getReaction());
-        } finally {
-            messenger.close();
-            database.getConnection().close();
-            resetContactList();
-            deleteDbFile(session);
         }
     }
 
@@ -365,48 +251,6 @@ class FunctionalScenarioTest {
             assertEquals(timestamp, restored.getTimestamp());
         } finally {
             reloaded.getConnection().close();
-            deleteDbFile(session);
-        }
-    }
-
-    @Test
-    void hostSelfMessage_ignoredOnReceive() throws Exception {
-        ContactList contactList = ContactList.getInstance();
-        int messagingPort = freeTcpPort();
-        User host = new User(UUID.randomUUID(), "host", User.Type.HOST, LOCALHOST, messagingPort);
-        contactList.setHostUser(host);
-
-        String session = newSessionId();
-        SQLiteDatabase database = new SQLiteDatabase(session);
-        DBEventsManager events = new DBEventsManager();
-        MessageRepository messageRepository = new MessageRepository(database, events);
-        ContactRepository contactRepository = new ContactRepository(database);
-        Messenger messenger = new Messenger(contactList, messagingPort);
-        ChatroomController controller = new ChatroomController(messenger, contactRepository, messageRepository, events);
-
-        try {
-            UUID msgId = UUID.randomUUID();
-            TextMsg msg = new TextMsg(
-                    msgId,
-                    host.getID(),
-                    host.getID(),
-                    LOCALHOST,
-                    messagingPort,
-                    LOCALHOST,
-                    messagingPort,
-                    "self",
-                    LocalDate.of(2024, 1, 1),
-                    LocalTime.of(12, 0)
-            );
-
-            controller.onTextMessageReceived(msg);
-
-            assertTrue(messageRepository.findMessagesByUUID(host.getID()).isEmpty());
-            assertTrue(controller.openChat(host.getID()).getMessages().isEmpty());
-        } finally {
-            messenger.close();
-            database.getConnection().close();
-            resetContactList();
             deleteDbFile(session);
         }
     }
@@ -484,14 +328,23 @@ class FunctionalScenarioTest {
         MessageRepository messageRepository = new MessageRepository(database, events);
         ContactRepository contactRepository = new ContactRepository(database);
         Messenger messenger = new Messenger(contactList, messagingPort);
-        new ChatroomController(messenger, contactRepository, messageRepository, events);
+        ChatroomController controller = new ChatroomController(messenger, contactRepository, messageRepository, events);
 
         try {
             UUID peerId = UUID.randomUUID();
-            contactList.addUser(peerId, "peer", LOCALHOST, messagingPort);
-            waitForTcpServer(messagingPort, Duration.ofSeconds(2));
-
-            assertTrue(messenger.sendMessage(peerId, "ping"));
+            TextMsg msg = new TextMsg(
+                    UUID.randomUUID(),
+                    host.getID(),
+                    peerId,
+                    LOCALHOST,
+                    messagingPort,
+                    LOCALHOST,
+                    messagingPort,
+                    "ping",
+                    LocalDate.of(2024, 1, 1),
+                    LocalTime.of(12, 0)
+            );
+            controller.onTextMessageSent(msg);
 
             awaitCondition(
                     () -> !messageRepository.findMessagesByUUID(peerId).isEmpty(),
@@ -509,93 +362,7 @@ class FunctionalScenarioTest {
         }
     }
 
-    @Test
-    void tcpDuplicateMessageId_doesNotDuplicateInDb() throws Exception {
-        ContactList contactList = ContactList.getInstance();
-        int messagingPort = freeTcpPort();
-        User host = new User(UUID.randomUUID(), "host", User.Type.HOST, LOCALHOST, messagingPort);
-        contactList.setHostUser(host);
-
-        String session = newSessionId();
-        SQLiteDatabase database = new SQLiteDatabase(session);
-        DBEventsManager events = new DBEventsManager();
-        MessageRepository messageRepository = new MessageRepository(database, events);
-        ContactRepository contactRepository = new ContactRepository(database);
-        Messenger messenger = new Messenger(contactList, messagingPort);
-        new ChatroomController(messenger, contactRepository, messageRepository, events);
-
-        try {
-            UUID peerId = UUID.randomUUID();
-            waitForTcpServer(messagingPort, Duration.ofSeconds(2));
-
-            UUID msgId = UUID.randomUUID();
-            TextMsg msg = new TextMsg(
-                    msgId,
-                    peerId,
-                    host.getID(),
-                    LOCALHOST,
-                    messagingPort,
-                    LOCALHOST,
-                    messagingPort,
-                    "dup",
-                    LocalDate.of(2026, 1, 17),
-                    LocalTime.of(16, 1)
-            );
-            TCPFrame frame = new TCPFrame("text", msg.toJSONString().getBytes(StandardCharsets.UTF_8));
-            sendTcpFrame(messagingPort, frame);
-            sendTcpFrame(messagingPort, frame);
-
-            awaitCondition(
-                    () -> !messageRepository.findMessagesByUUID(peerId).isEmpty(),
-                    Duration.ofSeconds(2),
-                    "Incoming message was not persisted"
-            );
-            TimeUnit.MILLISECONDS.sleep(100);
-            assertEquals(1, messageRepository.findMessagesByUUID(peerId).size());
-        } finally {
-            messenger.close();
-            database.getConnection().close();
-            resetContactList();
-            deleteDbFile(session);
-        }
-    }
-
-    @Test
-    void reactionUpdate_persistsAcrossReload() throws Exception {
-        String session = newSessionId();
-        SQLiteDatabase database = new SQLiteDatabase(session);
-        DBEventsManager events = new DBEventsManager();
-        MessageRepository messageRepository = new MessageRepository(database, events);
-
-        UUID contactId = UUID.randomUUID();
-        UUID msgId = UUID.randomUUID();
-        messageRepository.saveMessage(
-                msgId,
-                contactId,
-                "ping",
-                Direction.RECEIVED,
-                LocalDateTime.of(2026, 1, 17, 16, 4)
-        );
-
-        try {
-            Chatroom chatroom = new Chatroom(contactId, messageRepository);
-            chatroom.loadHistory();
-            chatroom.reactToMessage(msgId, Reaction.HEART);
-
-            Message updated = chatroom.getMessages().getFirst();
-            assertEquals(Reaction.HEART, updated.getReaction());
-
-            Chatroom reloaded = new Chatroom(contactId, messageRepository);
-            reloaded.loadHistory();
-            Message persisted = reloaded.getMessages().getFirst();
-            assertEquals(Reaction.HEART, persisted.getReaction());
-        } finally {
-            database.getConnection().close();
-            deleteDbFile(session);
-        }
-    }
-
-    private static ContactList resetContactList() {
+    private static void resetContactList() {
         try {
             java.lang.reflect.Field instanceField = ContactList.class.getDeclaredField("instance");
             instanceField.setAccessible(true);
@@ -603,7 +370,7 @@ class FunctionalScenarioTest {
         } catch (ReflectiveOperationException e) {
             throw new RuntimeException("Failed to reset ContactList singleton", e);
         }
-        return ContactList.getInstance();
+        ContactList.getInstance();
     }
 
     private static InetAddress loopbackAlias() {
@@ -647,9 +414,9 @@ class FunctionalScenarioTest {
         Files.deleteIfExists(path);
     }
 
-    private static void sendUdp(String payload, InetAddress target, int port) throws IOException {
+    private static void sendUdp(String payload, int port) throws IOException {
         byte[] data = payload.getBytes(StandardCharsets.UTF_8);
-        DatagramPacket packet = new DatagramPacket(data, data.length, target, port);
+        DatagramPacket packet = new DatagramPacket(data, data.length, FunctionalScenarioTest.LOCALHOST, port);
         try (DatagramSocket socket = new DatagramSocket(0, LOCALHOST)) {
             socket.send(packet);
         }

@@ -2,8 +2,8 @@ package fr.insa.chatsystem.net.discovery.core;
 
 import fr.insa.chatsystem.net.discovery.events.NetworkEventManager;
 import fr.insa.chatsystem.net.discovery.events.NetworkMsgType;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 import fr.insa.chatsystem.net.transport.udp.controllers.InterfaceUDP;
 
 import java.util.Objects;

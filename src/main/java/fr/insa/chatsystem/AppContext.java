@@ -3,7 +3,7 @@ package fr.insa.chatsystem;
 import fr.insa.chatsystem.db.api.DBFacade;
 import fr.insa.chatsystem.db.models.Chatroom;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.ContactList;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
 
 import java.util.Map;

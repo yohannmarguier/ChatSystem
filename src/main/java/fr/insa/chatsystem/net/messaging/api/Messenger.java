@@ -1,7 +1,7 @@
 package fr.insa.chatsystem.net.messaging.api;
 
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 import fr.insa.chatsystem.net.messaging.events.ChatMsgFactory;
 import fr.insa.chatsystem.net.messaging.events.MessagingEventManager;
 import fr.insa.chatsystem.net.messaging.events.MessagingListener;

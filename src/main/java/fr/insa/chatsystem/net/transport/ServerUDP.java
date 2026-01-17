@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.transport.udp.services;
+package fr.insa.chatsystem.net.transport;
 
 import fr.insa.chatsystem.net.transport.udp.IOContext;
 

@@ -2,7 +2,7 @@ package fr.insa.chatsystem.net.discovery.events;
 
 import fr.insa.chatsystem.net.discovery.core.DiscoveryContext;
 import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.ContactList;
 import org.json.JSONException;
 import org.json.JSONObject;
 

@@ -4,8 +4,8 @@ import fr.insa.chatsystem.db.models.*;
 import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.gui.app.GuiBootstrap;
 import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 
 import java.time.Instant;
 import java.util.*;

@@ -5,8 +5,8 @@ import fr.insa.chatsystem.db.ContactRepository;
 import fr.insa.chatsystem.db.MessageRepository;
 import fr.insa.chatsystem.db.events.DBEventsManager;
 import fr.insa.chatsystem.db.models.*;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
 import fr.insa.chatsystem.net.messaging.events.MessagingListener;
 import fr.insa.chatsystem.net.messaging.models.ImageMsg;
@@ -15,7 +15,6 @@ import fr.insa.chatsystem.net.messaging.models.TextMsg;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 

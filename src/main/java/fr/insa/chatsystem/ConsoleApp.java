@@ -1,12 +1,11 @@
 package fr.insa.chatsystem;
 
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
+import fr.insa.chatsystem.net.discovery.ContactList;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
-import java.net.NetworkInterface;
 import java.util.UUID;
 
 public class ConsoleApp {

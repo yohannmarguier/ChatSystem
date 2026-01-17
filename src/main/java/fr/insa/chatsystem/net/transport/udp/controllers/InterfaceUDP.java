@@ -4,8 +4,8 @@ import fr.insa.chatsystem.net.message.NetMsg;
 import fr.insa.chatsystem.net.message.IMsgType;
 import fr.insa.chatsystem.net.transport.udp.IOContext;
 import fr.insa.chatsystem.net.transport.udp.UDPListerner;
-import fr.insa.chatsystem.net.transport.udp.services.SenderUDP;
-import fr.insa.chatsystem.net.transport.udp.services.ServerUDP;
+import fr.insa.chatsystem.net.transport.SenderUDP;
+import fr.insa.chatsystem.net.transport.ServerUDP;
 
 import java.io.IOException;
 

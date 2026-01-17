@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.transport.udp.services;
+package fr.insa.chatsystem.net.transport;
 
 // package fr.insa.chatsystem.net.transport.udp.services;
 
@@ -14,7 +14,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link SenderUDP}.
- *
  * These tests treat SenderUDP as a black box:
  * - We only use its public API (constructors, open/close, sendMessage, BroadcastMessage, isOpened, getPort).
  * - We do NOT rely on any internal fields or implementation details.
@@ -73,12 +72,10 @@ class SenderUDPTest {
 
     @Test
     void constructor_withNullSocket_shouldThrowIllegalArgumentException() {
-        // Arrange
-        DatagramSocket nullSocket = null;
 
         // Act + Assert
         assertThrows(IllegalArgumentException.class,
-                () -> new SenderUDP(nullSocket),
+                () -> new SenderUDP(null),
                 "Passing a null DatagramSocket to the constructor must throw IllegalArgumentException");
     }
 

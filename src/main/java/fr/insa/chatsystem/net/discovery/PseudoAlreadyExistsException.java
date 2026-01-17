@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.discovery.models;
+package fr.insa.chatsystem.net.discovery;
 
 import fr.insa.chatsystem.net.NetworkException;
 

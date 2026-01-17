@@ -1,25 +1,18 @@
 package fr.insa.chatsystem;
 
 import fr.insa.chatsystem.db.api.DBFacade;
-import fr.insa.chatsystem.gui.api.*;
-import fr.insa.chatsystem.gui.app.GuiBootstrap;
-import fr.insa.chatsystem.gui.impl.SwingGuiFacade;
-import fr.insa.chatsystem.net.discovery.core.DiscoveryState;
 import fr.insa.chatsystem.net.discovery.core.NetworkDiscoverer;
-import fr.insa.chatsystem.net.discovery.models.ContactList;
-import fr.insa.chatsystem.net.discovery.models.User;
+import fr.insa.chatsystem.net.discovery.ContactList;
+import fr.insa.chatsystem.net.discovery.User;
 import fr.insa.chatsystem.net.messaging.api.Messenger;
-import fr.insa.chatsystem.tempapps.AppMessaging;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import javax.swing.*;
 import java.io.IOException;
 import java.net.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.util.*;
 
 

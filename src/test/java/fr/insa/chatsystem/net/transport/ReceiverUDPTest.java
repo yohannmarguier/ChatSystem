@@ -1,10 +1,9 @@
-package fr.insa.chatsystem.net.transport.udp.services;
+package fr.insa.chatsystem.net.transport;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -14,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Unit tests for {@link ReceiverUDP}.
- *
  * These tests use a real DatagramSocket for the sender side (clientSocket)
  * and the serverSocket is wrapped by ReceiverUDP. No SenderUDP is used here
  * so that we only validate ReceiverUDP's behavior.
@@ -49,12 +47,10 @@ class  ReceiverUDPTest {
 
     @Test
     void constructor_withNullSocket_shouldThrowIllegalArgumentException() {
-        // Arrange
-        DatagramSocket nullSocket = null;
 
         // Act + Assert
         assertThrows(IllegalArgumentException.class,
-                () -> new ReceiverUDP(nullSocket),
+                () -> new ReceiverUDP(null),
                 "Passing a null socket to the constructor should throw IllegalArgumentException");
     }
 

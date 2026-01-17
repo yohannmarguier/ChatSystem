@@ -1,4 +1,4 @@
-package fr.insa.chatsystem.net.transport.udp.services;
+package fr.insa.chatsystem.net.transport;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
