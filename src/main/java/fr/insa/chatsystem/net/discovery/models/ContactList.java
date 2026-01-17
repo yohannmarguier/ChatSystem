@@ -204,7 +204,8 @@ public class ContactList implements JSONSerializable {
         }
 
         // Pseudo change
-        this.removeUser(formerPseudo);
+        this.connectedUsersList.remove(formerPseudo);
+
         user.setPseudo(new_pseudo);
         this.connectedUsersList.put(new_pseudo, user);
         notifyPseudoChange(user, formerPseudo, new_pseudo);
