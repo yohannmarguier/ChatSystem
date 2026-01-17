@@ -27,7 +27,8 @@ public class Gui implements ContactList.Listener{
     public Gui(AppContext appContext) {
         this.appContext = appContext;
         this.bootstrap = new GuiBootstrap();
-        this.gui = new SwingGuiFacade(bootstrap);
+        this.gui = new SwingGuiFacade(bootstrap, appContext.contactList().getHostUser().getID().toString());
+        this.appContext.setGui(gui);
 
         appContext.networker().subscribe(networkEventHandler =  new GuiNetworkEventHandler(appContext));
         appContext.messenger().subscribe(messagingEventHandler = new GuiMessagingEventHandler(appContext, gui));
@@ -35,11 +36,84 @@ public class Gui implements ContactList.Listener{
 
         this.selectedChatroom = null;
         appContext.contactList().subscribe(this);
+
+        loadAllConversations();
     }
 
     public void run() {
         appActionDispatcher.setActionHandler();
         gui.start();
+    }
+
+    private void loadAllConversations(){
+        List<Contact> contacts = appContext.db().getAllContacts();
+
+        for(Contact c : contacts){
+            Chatroom chatroom = appContext.db().openChatroom(c.getUserId());
+            chatroom.loadHistory();
+            gui.apply(new GuiUpdate.ConversationUpserted(
+                    new ConversationSummaryUI(
+                            c.getUserId().toString(),
+                            c.getUsername(),
+                            "",
+                            Instant.now(),
+                            0
+                    )
+            ));
+
+            Message lastMessage = null;
+
+            /**
+             * Load Messages
+             */
+            for(Message msg : chatroom.getMessages()){
+
+                if(lastMessage == null){
+                    lastMessage = msg;
+                }else if(lastMessage.getTimestamp().isBefore(msg.getTimestamp())){
+                    lastMessage = msg;
+                }
+
+
+                ArrayList<ReactionUI> reacts = new ArrayList<>();
+                String myReactionEmojiOrNull = null;
+                if (msg.getReaction() != Reaction.NONE) {
+                    reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
+                    myReactionEmojiOrNull = msg.getReaction().getEmoji();
+                }
+                gui.apply(new GuiUpdate.MessageAppended(
+                        c.getUserId().toString(),
+                        new MessageUI(
+                                String.valueOf(msg.getId()),
+                                c.getUserId().toString(),
+                                msg.getDirection().equals(Direction.SENT),
+                                Instant.now(),
+                                MessageType.TEXT,
+                                msg.getContent(),
+                                null,
+                                true,
+                                null,
+                                reacts,
+                                myReactionEmojiOrNull
+                        )
+                ));
+            }
+
+            /**
+             * displays the last message
+             */
+            if(lastMessage != null){
+                gui.apply(new GuiUpdate.ConversationUpserted(
+                        new ConversationSummaryUI(
+                                c.getUserId().toString(),
+                                c.getUsername(),
+                                lastMessage.getContent(),
+                                Instant.now(),
+                                0
+                        )
+                ));
+            }
+        }
     }
 
 

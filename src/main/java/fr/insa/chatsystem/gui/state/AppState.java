@@ -11,6 +11,8 @@ import java.util.List;
 
 public final class AppState {
 
+    private String hostId;
+
     private String selectedConversationId;
     private final Map<String, ConversationSummaryUI> conversations = new LinkedHashMap<>();
     private final Map<String, List<MessageUI>> messagesByConversation = new HashMap<>();
@@ -23,6 +25,14 @@ public final class AppState {
 
     public void setOnline(String conversationId, boolean online) {
         onlineByConversation.put(conversationId, online);
+    }
+
+    public void setHostId(String hostId){
+        this.hostId = hostId;
+    }
+
+    public String getHostId(){
+        return this.hostId;
     }
 
 

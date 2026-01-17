@@ -27,7 +27,8 @@ public final class SwingGuiFacade implements GuiFacade {
     private RootPresenter rootPresenter;
 
 
-    public SwingGuiFacade(GuiBootstrap bootstrap) {
+    public SwingGuiFacade(GuiBootstrap bootstrap, String hostId) {
+        store.state().setHostId(hostId);
         this.bootstrap = Objects.requireNonNull(bootstrap, "bootstrap");
     }
 

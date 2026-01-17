@@ -78,6 +78,7 @@ public final class PseudoRequestMsg extends NetworkMsg {
                 contactList.changePseudo(getOwner(), requestedPseudo);
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Accepts new Pseudo from %s "+ownerAddress.getHostAddress()+":"+ getOwnerPort());
+                cxt.getEventManager().notifyPseudoValidated(this);
             }else{
                 /*Rejects requested pseudo*/
                 InvalidPseudoMsg msg = new InvalidPseudoMsg(
@@ -89,8 +90,10 @@ public final class PseudoRequestMsg extends NetworkMsg {
                 );
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Rejects new Pseudo from %s "+ownerAddress.getHostAddress()+":"+ getOwnerPort());
+                cxt.getEventManager().notifyPseudoDenied(this);
             }
             // check is the user who is requesting, is in the network
+            cxt.getEventManager().notify(this);
         }
     }
 

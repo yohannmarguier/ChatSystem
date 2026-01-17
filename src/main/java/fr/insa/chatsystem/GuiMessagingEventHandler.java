@@ -42,6 +42,12 @@ public class GuiMessagingEventHandler implements MessagingListener {
                         )
                 )
         );
+
+        // maj de la conv.
+        gui.apply(new GuiUpdate.ConversationUpserted(
+                new ConversationSummaryUI(msg.getTargetID().toString(), appContext.db().getPseudoFromUUID(msg.getOwner()),
+                        msg.getContent(), Instant.now(), 0)
+        ));
     }
 
     /**
@@ -74,18 +80,8 @@ public class GuiMessagingEventHandler implements MessagingListener {
 
         // maj de la conv.
         gui.apply(new GuiUpdate.ConversationUpserted(
-                new ConversationSummaryUI(msg.getTargetID().toString(), appContext.db().getPseudoFromUUID(msg.getMsgId()),
-                        "[image]", Instant.now(), 0)
-        ));
-
-        gui.apply(new GuiUpdate.ConversationUpserted(
-                new ConversationSummaryUI(
-                        msg.getTargetID().toString(),
-                        "A IMPLEMENTER",
-                        msg.getContent(),
-                        Instant.now(),
-                        0
-                )
+                new ConversationSummaryUI(msg.getTargetID().toString(), appContext.db().getPseudoFromUUID(msg.getTargetID()),
+                        msg.getContent(), Instant.now(), 0)
         ));
     }
 

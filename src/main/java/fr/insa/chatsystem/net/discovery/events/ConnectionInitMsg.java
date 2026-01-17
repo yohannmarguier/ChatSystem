@@ -76,6 +76,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
                 );
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Accepts connection");
+                cxt.getEventManager().notifyNewUserAccepted(this);
             }else{
                 /* Reject Connection */
                 RejectionMsg msg = new RejectionMsg(
@@ -89,6 +90,7 @@ public final class ConnectionInitMsg extends NetworkMsg {
                 );
                 cxt.getTransportService().send(msg);
                 System.out.println("[----------] Rejects connection");
+                cxt.getEventManager().notifyNewUserDenied(this);
             }
             cxt.getEventManager().notify(this);
         }
