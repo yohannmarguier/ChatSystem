@@ -4,7 +4,6 @@ import fr.insa.chatsystem.gui.api.ConversationSummaryUI;
 import fr.insa.chatsystem.gui.api.GuiUpdate;
 import fr.insa.chatsystem.net.discovery.events.NetworkListener;
 import fr.insa.chatsystem.net.discovery.events.PseudoRequestMsg;
-import fr.insa.chatsystem.net.discovery.events.models.*;
 
 import java.time.Instant;
 

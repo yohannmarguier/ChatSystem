@@ -8,6 +8,7 @@ import fr.insa.chatsystem.net.discovery.ContactList;
 import fr.insa.chatsystem.net.discovery.User;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.*;
 
 public class Gui implements ContactList.Listener{
@@ -81,13 +82,17 @@ public class Gui implements ContactList.Listener{
                     reacts.add(new ReactionUI(msg.getReaction().getEmoji(), 1));
                     myReactionEmojiOrNull = msg.getReaction().getEmoji();
                 }
+
+                Instant instant = msg.getTimestamp().atZone(ZoneId.of("Europe/Paris")).toInstant();
+                System.out.println("////////////////////"+instant.toString());
+                System.out.println("////////////////////"+msg.getTimestamp().toString());
                 gui.apply(new GuiUpdate.MessageAppended(
                         c.getUserId().toString(),
                         new MessageUI(
                                 String.valueOf(msg.getId()),
                                 c.getUserId().toString(),
                                 msg.getDirection().equals(Direction.SENT),
-                                Instant.now(),
+                                instant,
                                 MessageType.TEXT,
                                 msg.getContent(),
                                 null,
@@ -103,12 +108,13 @@ public class Gui implements ContactList.Listener{
              * displays the last message
              */
             if(lastMessage != null){
+                Instant instant = lastMessage.getTimestamp().atZone(ZoneId.of("Europe/Paris")).toInstant();
                 gui.apply(new GuiUpdate.ConversationUpserted(
                         new ConversationSummaryUI(
                                 c.getUserId().toString(),
                                 c.getUsername(),
                                 lastMessage.getContent(),
-                                Instant.now(),
+                                instant,
                                 0
                         )
                 ));
