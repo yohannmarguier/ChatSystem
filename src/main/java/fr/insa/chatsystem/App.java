@@ -64,9 +64,8 @@ public final class App {
         ConsoleApp consoleApp = new ConsoleApp(appContext) ;
         Gui guiApp = new Gui(appContext);
         guiApp.run();
+
         consoleApp.run();
-
-
         safeClose(networker, messenger, db);
     }
 
