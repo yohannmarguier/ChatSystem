@@ -48,7 +48,6 @@ public class GuiMessagingEventHandler implements MessagingListener {
                 new ConversationSummaryUI(msg.getOwner().toString(), appContext.db().getPseudoFromUUID(msg.getOwner()),
                         msg.getContent(), Instant.now(), 0)
         ));
-        System.out.println("test");
     }
 
     /**
