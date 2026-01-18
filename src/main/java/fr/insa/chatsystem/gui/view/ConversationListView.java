@@ -200,17 +200,9 @@ public final class ConversationListView extends JPanel {
             pill.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
             pill.setLayout(new BorderLayout(8, 0));
 
-            String searchEmoji = "\uD83D\uDD0D";
-            JLabel icon = new JLabel(searchEmoji);
+            JLabel icon = new JLabel("\uD83D\uDD0D");
             icon.setForeground(PLACEHOLDER_COLOR);
-            Font iconFont = EmojiSupport.emojiFont(icon.getFont(), 14f);
-            boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(iconFont, searchEmoji);
-            if (!canDisplay) {
-                icon.setText(EmojiSupport.fallbackFor(searchEmoji));
-                icon.setFont(icon.getFont().deriveFont(Font.PLAIN, 12f));
-            } else {
-                icon.setFont(iconFont);
-            }
+            icon.setFont(icon.getFont().deriveFont(14f));
 
             field.setBorder(BorderFactory.createEmptyBorder());
             field.setOpaque(false);
