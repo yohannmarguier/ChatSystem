@@ -39,8 +39,6 @@ java -cp "target/classes;target/dependency/*" fr.insa.chatsystem.App <sessionID>
 java -cp "target/classes:target/dependency/*" fr.insa.chatsystem.App <sessionID>
 ```
 
-Replace `<sessionID>` with an integer (e.g. 1, 2, etc.).
-
 ## Commands in the command line program 
 
 - Help `/help`
