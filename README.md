@@ -65,7 +65,7 @@ Click a username in the left panel to open a conversation, which appears on the 
 
 To send a message, type in the input field at the bottom and press **Enter** or click the send arrow. Sent messages appear in blue, received messages in grey, with timestamps shown below.
 
-Right-clicking a message opens an emoji reaction menu. Images can be sent using the **+** button in the bottom-left corner (not stored in database).
+Right-clicking a message opens an emoji reaction menu (emoji support is limited on Linux Mint). Images can be sent using the **+** button in the bottom-left corner (not stored in database).
 
 Additional options are available via the three-dot menu in the top-right corner:
 - **Change pseudo**: update your username (must be unique among connected users)
