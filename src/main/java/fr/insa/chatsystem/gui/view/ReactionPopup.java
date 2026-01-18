@@ -39,6 +39,7 @@ public final class ReactionPopup {
             b.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
             b.setPreferredSize(new Dimension(22, 22));
+
             b.setFont(b.getFont().deriveFont(14f));
             if ("❤️".equals(e)) b.setText("<html><span style='color:#ff0000;'>❤️</span></html>");
             else b.setText(e);

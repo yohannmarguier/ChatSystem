@@ -107,7 +107,11 @@ public final class ConversationListView extends JPanel {
             });
 
             listPanel.add(row);
-            listPanel.add(new JSeparator(SwingConstants.HORIZONTAL));
+            JSeparator sep = new JSeparator(SwingConstants.HORIZONTAL);
+            sep.setMinimumSize(new Dimension(1, 1));
+            sep.setPreferredSize(new Dimension(1, 1));
+            sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+            listPanel.add(sep);
         }
 
         listPanel.add(Box.createVerticalGlue());

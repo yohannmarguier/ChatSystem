@@ -20,7 +20,7 @@ public final class AppShell {
         this.router = Objects.requireNonNull(router, "router");
         this.frame = new JFrame(Objects.requireNonNull(title, "title"));
 
-        frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.setMinimumSize(new Dimension(900, 600));
         frame.setLocationRelativeTo(null);
         frame.setContentPane(router.root());
@@ -28,6 +28,8 @@ public final class AppShell {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
+                System.out.println("WINDOW CLOSING EVENT");
+                System.out.println("onClose=" + onClose);
                 Runnable cb = onClose;
                 if (cb != null) cb.run();
             }

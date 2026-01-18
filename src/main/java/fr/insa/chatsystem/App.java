@@ -45,28 +45,39 @@ public final class App {
         DBFacade db = new DBFacade(messenger, args[0]);
 
         AppContext appContext = new AppContext(networker, messenger, db, contactList, new HashMap<>());
+        System.out.println("MAIN AppContext@" + System.identityHashCode(appContext));
 
         /**
          * Shutdown Hook
          */
-        setShutdownHook(networker, messenger, db);
+        setShutdownHook(appContext);
 
         /**
          * Apps setting up
          */
-        ConsoleApp consoleApp = new ConsoleApp(appContext) ;
+        ConsoleApp consoleApp = new ConsoleApp(appContext);
+        Thread consoleThread = new Thread(() -> {
+            try {
+                consoleApp.run();
+            } catch (Exception e) {
+                LOG.warn("Console thread stopped with error", e);
+                appContext.requestShutdown();
+            }
+        }, "cli-main");
+        consoleThread.setDaemon(true);
+        consoleThread.start();
+
         Gui guiApp = new Gui(appContext);
         guiApp.run();
 
-        consoleApp.run();
-        safeClose(networker, messenger, db);
+        appContext.awaitShutdown();
     }
 
-    private static void setShutdownHook(NetworkDiscoverer networker, Messenger messenger, DBFacade db) {
+    private static void setShutdownHook(AppContext appContext) {
         // disconnection
         Runtime.getRuntime().addShutdownHook(
                 new Thread(() -> {
-                    App.safeClose(networker, messenger, db);
+                    appContext.requestShutdown();
                 })
         );
     }
