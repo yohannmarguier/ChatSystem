@@ -39,9 +39,15 @@ public final class ReactionPopup {
             b.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
             b.setPreferredSize(new Dimension(22, 22));
-            b.setFont(b.getFont().deriveFont(14f));
-            if ("❤️".equals(e)) b.setText("<html><span style='color:#ff0000;'>❤️</span></html>");
-            else b.setText(e);
+            Font baseFont = b.getFont().deriveFont(14f);
+            Font emojiFont = EmojiSupport.emojiFont(baseFont, 14f);
+            boolean canDisplay = EmojiSupport.canDisplay(emojiFont, e);
+            String display = canDisplay ? e : EmojiSupport.fallbackFor(e);
+            b.setFont(canDisplay ? emojiFont : baseFont);
+            b.setText(display);
+            if ("❤️".equals(e)) {
+                b.setForeground(new Color(0xFF3B30));
+            }
 
             b.addActionListener(ev -> {
                 String next = (m.myReactionEmojiOrNull() != null && m.myReactionEmojiOrNull().equals(e))

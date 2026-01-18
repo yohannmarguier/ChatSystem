@@ -107,7 +107,11 @@ public final class ConversationListView extends JPanel {
             });
 
             listPanel.add(row);
-            listPanel.add(new JSeparator(SwingConstants.HORIZONTAL));
+            JSeparator sep = new JSeparator(SwingConstants.HORIZONTAL);
+            sep.setMinimumSize(new Dimension(1, 1));
+            sep.setPreferredSize(new Dimension(1, 1));
+            sep.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
+            listPanel.add(sep);
         }
 
         listPanel.add(Box.createVerticalGlue());
@@ -196,9 +200,16 @@ public final class ConversationListView extends JPanel {
             pill.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
             pill.setLayout(new BorderLayout(8, 0));
 
-            JLabel icon = new JLabel("\uD83D\uDD0D");
+            String searchEmoji = "\uD83D\uDD0D";
+            JLabel icon = new JLabel(searchEmoji);
             icon.setForeground(PLACEHOLDER_COLOR);
-            icon.setFont(icon.getFont().deriveFont(14f));
+            Font iconFont = EmojiSupport.emojiFont(icon.getFont(), 14f);
+            if (!EmojiSupport.canDisplay(iconFont, searchEmoji)) {
+                icon.setText(EmojiSupport.fallbackFor(searchEmoji));
+                icon.setFont(icon.getFont().deriveFont(Font.PLAIN, 12f));
+            } else {
+                icon.setFont(iconFont);
+            }
 
             field.setBorder(BorderFactory.createEmptyBorder());
             field.setOpaque(false);

@@ -29,7 +29,8 @@ public final class ReactionOverlayView extends JPanel {
         }
         setVisible(true);
 
-        Font emojiFont = getFont().deriveFont(13f);
+        Font baseEmojiFont = getFont().deriveFont(13f);
+        Font emojiFont = EmojiSupport.emojiFont(baseEmojiFont, 13f);
         Font countFont = getFont().deriveFont(12f);
 
         for (ReactionUI r : reactions) {
@@ -38,8 +39,10 @@ public final class ReactionOverlayView extends JPanel {
             item.setOpaque(false);
             item.setLayout(new BoxLayout(item, BoxLayout.X_AXIS));
 
-            JLabel emoji = new JLabel(r.emoji());
-            emoji.setFont(emojiFont);
+            boolean canDisplay = EmojiSupport.canDisplay(emojiFont, r.emoji());
+            String display = canDisplay ? r.emoji() : EmojiSupport.fallbackFor(r.emoji());
+            JLabel emoji = new JLabel(display);
+            emoji.setFont(canDisplay ? emojiFont : baseEmojiFont);
             emoji.setOpaque(false);
 
             boolean isHeart = "❤️".equals(r.emoji()) || "♥️".equals(r.emoji()) || "♥".equals(r.emoji());
