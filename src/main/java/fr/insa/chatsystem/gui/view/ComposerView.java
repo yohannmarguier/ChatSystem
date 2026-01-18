@@ -105,7 +105,7 @@ public final class ComposerView extends JPanel {
         gc.weightx = 0;
         add(rightPill, gc);
 
-        // ✅ Auto vertical centering of first line (after layout + on resize)
+        // Auto vertical centering of first line (after layout + on resize)
         middlePill.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override public void componentResized(java.awt.event.ComponentEvent e) { recenterFirstLine(); }
         });

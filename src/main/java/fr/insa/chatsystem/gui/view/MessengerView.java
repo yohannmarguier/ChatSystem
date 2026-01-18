@@ -16,10 +16,8 @@ public final class MessengerView extends JPanel {
     private final JButton menuBtn = new JButton("⋯");
     private Runnable onDisconnect = () -> {};
 
-    // ✅ new
     private Consumer<String> onChangePseudo = p -> {};
 
-    // ✅ dialog state
     private JDialog changePseudoDialog;
     private JTextField pseudoField;
     private JLabel pseudoError;
@@ -207,7 +205,6 @@ public final class MessengerView extends JPanel {
         this.onDisconnect = Objects.requireNonNull(r, "onDisconnect");
     }
 
-    // ✅ new
     public void setOnChangePseudo(Consumer<String> r) {
         this.onChangePseudo = Objects.requireNonNull(r, "onChangePseudo");
     }

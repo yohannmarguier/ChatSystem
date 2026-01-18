@@ -96,7 +96,7 @@ public final class ConversationListView extends JPanel {
             boolean selected = lastSelectedIdOrNull != null && lastSelectedIdOrNull.equals(c.conversationId());
             boolean online = isOnlineByConversationId != null && Boolean.TRUE.equals(isOnlineByConversationId.apply(c.conversationId()));
 
-            ConversationRowView row = new ConversationRowView(c, selected, online); // ✅ new ctor
+            ConversationRowView row = new ConversationRowView(c, selected, online);
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
             row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
@@ -127,7 +127,7 @@ public final class ConversationListView extends JPanel {
     private void onSearchChanged() {
         if (suppressDocEvents) return;
 
-        // ✅ Filter applies ONLY when the field is selected (has focus)
+        // Filter applies ONLY when the field is selected (has focus)
         if (!search.isFocusOwner()) return;
 
         boolean isPlaceholder = SearchBarView.isPlaceholder(search);
@@ -136,7 +136,7 @@ public final class ConversationListView extends JPanel {
         if (raw == null) raw = "";
         raw = raw.trim();
 
-        // ✅ Filter applies ONLY if not empty and not placeholder
+        // Filter applies ONLY if not empty and not placeholder
         if (isPlaceholder || raw.isEmpty()) {
             filter = "";
         } else {
@@ -167,7 +167,6 @@ public final class ConversationListView extends JPanel {
         im.put(KeyStroke.getKeyStroke("ESCAPE"), "exitSearch");
         am.put("exitSearch", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) {
-                // ✅ Keep current text as-is, just exit focus.
                 field.getCaret().setVisible(false);
                 field.getCaret().setSelectionVisible(false);
                 field.transferFocus();
