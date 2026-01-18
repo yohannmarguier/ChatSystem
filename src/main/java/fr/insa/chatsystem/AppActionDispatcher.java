@@ -55,6 +55,16 @@ public class AppActionDispatcher {
         // Reset UI to login
         gui.apply(new GuiUpdate.ConnectionStateChanged(ConnectionState.DISCONNECTED, null));
         gui.apply(new GuiUpdate.ShowScreen(Screen.LOGIN));
+
+        List<Contact> contacts =appContext.db().getAllContacts();
+        for (Contact co :contacts){
+            gui.apply(
+                    new GuiUpdate.ConversationPresenceUpdated(
+                            co.getUserId().toString(),
+                            false
+                    )
+            );
+        }
     }
 
     private void handlePseudoChange(GuiAction.ChangePseudo cp){
