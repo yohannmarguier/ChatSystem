@@ -12,6 +12,8 @@ import java.util.Map;
 
 public class AppContext{
 
+    private boolean running = true;
+
     private final NetworkDiscoverer networker;
     private final DBFacade db;
     private final Messenger messenger;
@@ -80,5 +82,13 @@ public class AppContext{
 
     public ContactList contactList() {
         return contactList;
+    }
+
+    public void setRunning(boolean running) {
+        this.running = running;
+    }
+
+    public boolean isRunning() {
+        return running;
     }
 }

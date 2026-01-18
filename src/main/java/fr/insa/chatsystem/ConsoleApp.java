@@ -29,7 +29,7 @@ public class ConsoleApp {
         /**
          * Messaging & networking
          */
-        while (true) {
+        while (appContext.isRunning()) {
             System.out.print("> ");
             String line = in.readLine();
             if (line == null) return;
