@@ -39,7 +39,7 @@ public final class ReactionOverlayView extends JPanel {
             item.setOpaque(false);
             item.setLayout(new BoxLayout(item, BoxLayout.X_AXIS));
 
-            boolean canDisplay = EmojiSupport.canDisplay(emojiFont, r.emoji());
+            boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(emojiFont, r.emoji());
             String display = canDisplay ? r.emoji() : EmojiSupport.fallbackFor(r.emoji());
             JLabel emoji = new JLabel(display);
             emoji.setFont(canDisplay ? emojiFont : baseEmojiFont);

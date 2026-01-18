@@ -204,7 +204,8 @@ public final class ConversationListView extends JPanel {
             JLabel icon = new JLabel(searchEmoji);
             icon.setForeground(PLACEHOLDER_COLOR);
             Font iconFont = EmojiSupport.emojiFont(icon.getFont(), 14f);
-            if (!EmojiSupport.canDisplay(iconFont, searchEmoji)) {
+            boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(iconFont, searchEmoji);
+            if (!canDisplay) {
                 icon.setText(EmojiSupport.fallbackFor(searchEmoji));
                 icon.setFont(icon.getFont().deriveFont(Font.PLAIN, 12f));
             } else {

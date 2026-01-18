@@ -16,15 +16,20 @@ final class EmojiSupport {
     };
 
     private static final String EMOJI_FONT_NAME = findEmojiFontName();
+    private static final boolean HAS_EMOJI_FONT = EMOJI_FONT_NAME != null;
 
     private EmojiSupport() {}
 
     static Font emojiFont(Font base, float size) {
         Font sized = base.deriveFont(size);
-        if (EMOJI_FONT_NAME == null) {
+        if (!HAS_EMOJI_FONT) {
             return sized;
         }
         return new Font(EMOJI_FONT_NAME, Font.PLAIN, Math.round(size));
+    }
+
+    static boolean hasEmojiFont() {
+        return HAS_EMOJI_FONT;
     }
 
     static boolean canDisplay(Font font, String text) {

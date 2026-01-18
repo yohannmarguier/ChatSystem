@@ -41,9 +41,9 @@ public final class ReactionPopup {
             b.setPreferredSize(new Dimension(22, 22));
             Font baseFont = b.getFont().deriveFont(14f);
             Font emojiFont = EmojiSupport.emojiFont(baseFont, 14f);
-            boolean canDisplay = EmojiSupport.canDisplay(emojiFont, e);
+            boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(emojiFont, e);
             String display = canDisplay ? e : EmojiSupport.fallbackFor(e);
-            b.setFont(canDisplay ? emojiFont : baseFont);
+            b.setFont(canDisplay ? emojiFont : baseFont.deriveFont(11f));
             b.setText(display);
             if ("❤️".equals(e)) {
                 b.setForeground(new Color(0xFF3B30));
