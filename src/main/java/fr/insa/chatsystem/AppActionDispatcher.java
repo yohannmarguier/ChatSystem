@@ -5,6 +5,9 @@ import fr.insa.chatsystem.gui.api.*;
 import fr.insa.chatsystem.net.discovery.ContactList;
 import fr.insa.chatsystem.net.discovery.User;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
 
@@ -54,9 +57,61 @@ public class AppActionDispatcher {
         gui.apply(new GuiUpdate.ShowScreen(Screen.LOGIN));
     }
 
+    private void handlePseudoChange(GuiAction.ChangePseudo cp){
+        String pseudo = cp.newPseudo().trim();
+        if (pseudo.isEmpty()) {
+            gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo required"));
+            return;
+        }
+
+        //boolean ok = backend.tryChangePseudo(pseudo); // <-- ta fonction bool
+        boolean ok = appContext.networker().changePseudo(pseudo);
+        if (!ok) {
+            gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo is already used"));
+            return;
+        }
+
+        gui.apply(new GuiUpdate.PseudoChanged(pseudo));
+        gui.apply(new GuiUpdate.ConversationUpserted(
+                new ConversationSummaryUI(
+                        cp.conversationId(),
+                        pseudo,
+                        "",
+                        Instant.now(),
+                        0
+                )
+        ));
+
+        gui.apply(
+                new GuiUpdate.ConversationPresenceUpdated(
+                        cp.conversationId(),
+                        true
+                )
+        );
+        // optionnel : toast
+        // gui.apply(new GuiUpdate.Toast(ToastLevel.INFO, "Pseudo updated"));
+        return;
+    }
+
     private void handleClosure(GuiAction.Close c){
         App.safeClose(appContext.networker(), appContext.messenger(), appContext.db());
     }
+
+    private void handleSendImage(GuiAction.SendImage i){
+        i.fileRef();
+        Path path = Path.of(i.fileRef());
+        byte[] bytes;
+        try {
+            bytes = Files.readAllBytes(path);
+            System.out.println("=> Sending image : "+bytes.toString());
+
+            //appContext.messenger().sendImage(UUID.fromString(i.conversationId()), bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+
 
     public void setActionHandler() {
         gui.setActionHandler(action -> {
@@ -78,11 +133,7 @@ public class AppActionDispatcher {
                     appContext.messenger().sendMessage(UUID.fromString(t.conversationId()), t.text());
                 }
                 case GuiAction.SendImage i -> {
-                    if (appContext.contactList().getUserFromUUID(UUID.fromString(i.conversationId())) == null) {
-                        gui.apply(new GuiUpdate.Toast(ToastLevel.ERROR, "USER "+i.conversationId()+" is offline"));
-                        return;
-                    }
-                    appContext.messenger().sendImage(UUID.fromString(i.conversationId()), null);
+                    handleSendImage(i);
                 }
                 case GuiAction.SetReaction r -> {
                     if (appContext.contactList().getUserFromUUID(UUID.fromString(r.conversationId())) == null) {
@@ -130,39 +181,7 @@ public class AppActionDispatcher {
                     appContext.setSelectedChatroom(appContext.db().openChatroom(UUID.fromString(c.conversationId())));
                 }
                 case GuiAction.ChangePseudo cp -> {
-                    String pseudo = cp.newPseudo().trim();
-                    if (pseudo.isEmpty()) {
-                        gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo required"));
-                        return;
-                    }
-
-                    //boolean ok = backend.tryChangePseudo(pseudo); // <-- ta fonction bool
-                    boolean ok = appContext.networker().changePseudo(pseudo);
-                    if (!ok) {
-                        gui.apply(new GuiUpdate.PseudoChangeFailed("Pseudo is already used"));
-                        return;
-                    }
-
-                    gui.apply(new GuiUpdate.PseudoChanged(pseudo));
-                    gui.apply(new GuiUpdate.ConversationUpserted(
-                            new ConversationSummaryUI(
-                                    cp.conversationId(),
-                                    pseudo,
-                                    "",
-                                    Instant.now(),
-                                    0
-                            )
-                    ));
-
-                    gui.apply(
-                            new GuiUpdate.ConversationPresenceUpdated(
-                                    cp.conversationId(),
-                                    true
-                            )
-                    );
-                    // optionnel : toast
-                    // gui.apply(new GuiUpdate.Toast(ToastLevel.INFO, "Pseudo updated"));
-                    return;
+                    handlePseudoChange(cp);
                 }
             }
         });
