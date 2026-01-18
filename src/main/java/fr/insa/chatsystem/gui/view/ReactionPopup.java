@@ -39,6 +39,7 @@ public final class ReactionPopup {
             b.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
 
             b.setPreferredSize(new Dimension(22, 22));
+<<<<<<< HEAD
             Font baseFont = b.getFont().deriveFont(14f);
             Font emojiFont = EmojiSupport.emojiFont(baseFont, 14f);
             boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(emojiFont, e);
@@ -48,6 +49,11 @@ public final class ReactionPopup {
             if ("❤️".equals(e)) {
                 b.setForeground(new Color(0xFF3B30));
             }
+=======
+            b.setFont(b.getFont().deriveFont(14f));
+            if ("❤️".equals(e)) b.setText("<html><span style='color:#ff0000;'>❤️</span></html>");
+            else b.setText(e);
+>>>>>>> parent of 3302c66 (Add emoji font support in GUI)
 
             b.addActionListener(ev -> {
                 String next = (m.myReactionEmojiOrNull() != null && m.myReactionEmojiOrNull().equals(e))
