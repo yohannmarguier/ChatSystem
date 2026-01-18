@@ -2,15 +2,15 @@
 
 This project implements a distributed chat system between multiple users on the same local network.  
 The goal is to implement a Java application that allows:
-- automatic discovery of contacts on the network,
-- message exchange between users,
+- automatic discovery of contacts on the network with UDP,
+- message exchange between users with TCP,
 - an architecture without any central component.
 
 The project is carried out as part of the **Advanced Programming in Java – INSA 4IR** module.
 
 ## Prerequisites
 
-- **Java** 25
+- **Java** 21
 - **Maven** 3.x
 - Access to a local network allowing communication between several machines.
 
@@ -25,7 +25,10 @@ mvn dependency:copy-dependencies
 
 ## Execution
 The entry point of the application is the `fr.insa.chatsystem.App` class.
-The program takes one command-line parameter: a session identifier (`sessionID`) (an integer) used to distinguish different sessions on the network.
+The program takes one command-line parameter: a session identifier (`sessionID`) (string or integer) used to distinguish different sessions on the network.
+For instance : 
+session="1" will create uuid1.txt and chat1.db which stores the save of the session
+session="toto" will create uuidtoto.txt and chattoto.db stores the save of the session
 
 ### Windows:
 ```bash

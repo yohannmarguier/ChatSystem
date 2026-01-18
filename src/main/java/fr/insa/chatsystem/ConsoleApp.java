@@ -25,37 +25,6 @@ public class ConsoleApp {
 
     public void run() throws Exception {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
-        /**
-         * Connection
-         */
-        while(!networker.isConnected()) {
-            System.out.print("> ");
-            String line = in.readLine();
-            if (line == null) return;
-
-            line = line.trim();
-            if (line.isEmpty()) continue;
-
-            if (line.equals("/help")) {
-                System.out.println("""
-                        Commands:
-                          /connect <pseudo>
-                        """);
-                continue;
-            }
-
-            if (line.startsWith("/connect ")) {
-                String newPseudo = line.substring("/connect ".length()).trim();
-                if (newPseudo.isEmpty()) {
-                    System.out.println("Usage: /pseudo <newPseudo>");
-                    continue;
-                }
-                boolean ok = networker.connectAs(newPseudo);
-                System.out.println(ok ? "Pseudo accepted: " + newPseudo : "Pseudo rejected.");
-                continue;
-            }
-
-        }
 
         /**
          * Messaging & networking
@@ -67,6 +36,10 @@ public class ConsoleApp {
 
             line = line.trim();
             if (line.isEmpty()) continue;
+            if(!networker.isConnected()){
+                System.out.println("You are not connected to the network !");
+                continue;
+            }
 
             if (line.equals("/help")) {
                 System.out.println("""
