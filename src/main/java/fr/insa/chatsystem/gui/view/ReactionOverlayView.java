@@ -38,15 +38,8 @@ public final class ReactionOverlayView extends JPanel {
             item.setOpaque(false);
             item.setLayout(new BoxLayout(item, BoxLayout.X_AXIS));
 
-<<<<<<< HEAD
-            boolean canDisplay = EmojiSupport.hasEmojiFont() && EmojiSupport.canDisplay(emojiFont, r.emoji());
-            String display = canDisplay ? r.emoji() : EmojiSupport.fallbackFor(r.emoji());
-            JLabel emoji = new JLabel(display);
-            emoji.setFont(canDisplay ? emojiFont : baseEmojiFont);
-=======
             JLabel emoji = new JLabel(r.emoji());
             emoji.setFont(emojiFont);
->>>>>>> parent of 3302c66 (Add emoji font support in GUI)
             emoji.setOpaque(false);
 
             boolean isHeart = "❤️".equals(r.emoji()) || "♥️".equals(r.emoji()) || "♥".equals(r.emoji());
