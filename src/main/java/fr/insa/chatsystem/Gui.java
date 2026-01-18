@@ -84,8 +84,6 @@ public class Gui implements ContactList.Listener{
                 }
 
                 Instant instant = msg.getTimestamp().atZone(ZoneId.of("Europe/Paris")).toInstant();
-                System.out.println("////////////////////"+instant.toString());
-                System.out.println("////////////////////"+msg.getTimestamp().toString());
                 gui.apply(new GuiUpdate.MessageAppended(
                         c.getUserId().toString(),
                         new MessageUI(
