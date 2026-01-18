@@ -94,7 +94,8 @@ public class AppActionDispatcher {
     }
 
     private void handleClosure(GuiAction.Close c){
-        App.safeClose(appContext.networker(), appContext.messenger(), appContext.db());
+        Thread shutdownThread = new Thread(appContext::requestShutdown, "app-shutdown");
+        shutdownThread.start();
     }
 
     private void handleSendImage(GuiAction.SendImage i){

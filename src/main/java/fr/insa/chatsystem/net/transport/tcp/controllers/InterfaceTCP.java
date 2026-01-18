@@ -12,18 +12,20 @@ import java.io.IOException;
 import java.net.Socket;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public abstract class InterfaceTCP implements TCPListener{
 
     private final IOContextTCP ctx;
     private final TCPEventManager eventManager;
+    private final AtomicInteger workerId = new AtomicInteger(1);
 
     private ServerTCP server;
     private Thread serverThread;
 
     public InterfaceTCP() {
         this.eventManager = new TCPEventManager();
-        ExecutorService executor = Executors.newCachedThreadPool(r -> new Thread(r, "tcp-worker"));
+        ExecutorService executor = Executors.newCachedThreadPool(r -> new Thread(r, "tcp-worker-" + workerId.getAndIncrement()));
         this.ctx = new IOContextTCP(eventManager, new BasicFrameCodec(), executor);
         this.ctx.getEventManager().subscribe(this); // keep
     }
@@ -36,7 +38,7 @@ public abstract class InterfaceTCP implements TCPListener{
     public void startServer(int port) {
         if (serverThread != null && serverThread.isAlive()) return;
         server = new ServerTCP(ctx, port);
-        serverThread = new Thread(server, "tcp-server");
+        serverThread = new Thread(server, "tcp-acceptor-" + port);
         serverThread.start();
     }
 
@@ -80,6 +82,11 @@ public abstract class InterfaceTCP implements TCPListener{
 
         // stop executor
         ctx.getExecutor().shutdownNow();
+        try {
+            ctx.getExecutor().awaitTermination(1, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
 
         // join server thread quickly
         if (serverThread != null) {

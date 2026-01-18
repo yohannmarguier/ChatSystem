@@ -66,7 +66,7 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
             throw new RuntimeException("Failed to open UDP sender", e);
         }
 
-        this.listeningThread = new Thread(serverUDP, "UDP-Server-Thread-" + port);
+        this.listeningThread = new Thread(serverUDP, "udp-listener-" + port);
         listeningThread.start();
     }
 
@@ -85,7 +85,14 @@ public abstract class InterfaceUDP<T extends IMsgType> implements UDPListerner {
             ioCxt.getSocket().close();
         }
         senderUDP.close();
-        listeningThread.interrupt();
+        if (listeningThread != null) {
+            listeningThread.interrupt();
+            try {
+                listeningThread.join(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     /**

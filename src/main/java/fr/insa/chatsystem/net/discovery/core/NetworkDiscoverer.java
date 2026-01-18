@@ -217,13 +217,25 @@ public final class NetworkDiscoverer implements AutoCloseable {
     }
 
     public boolean stop(){
-        if(cxt.getDiscoveryState() == DiscoveryState.CONNECTED){
-            disconnect();
-        }else if (cxt.getDiscoveryState() != DiscoveryState.DISCONNECTED){
-            return false;
+        boolean success = true;
+        try {
+            if (cxt.getDiscoveryState() == DiscoveryState.CONNECTED) {
+                disconnect();
+            } else if (cxt.getDiscoveryState() != DiscoveryState.DISCONNECTED) {
+                cxt.setDiscoveryState(DiscoveryState.DISCONNECTED);
+            }
+        } catch (Exception e) {
+            logger.log(Level.WARN, "Error while disconnecting discovery", e);
+            success = false;
+        } finally {
+            try {
+                cxt.getTransportService().stop();
+            } catch (Exception e) {
+                logger.log(Level.WARN, "Error while stopping discovery transport", e);
+                success = false;
+            }
         }
-        cxt.getTransportService().stop();
-        return true;
+        return success;
     }
 
     public boolean isConnected(){

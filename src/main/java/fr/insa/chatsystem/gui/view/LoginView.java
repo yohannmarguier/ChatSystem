@@ -56,7 +56,7 @@ public final class LoginView extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
         title.setForeground(IOS_TEXT);
 
-        JLabel subtitle = new JLabel("Connecte-toi pour rejoindre tes conversations");
+        JLabel subtitle = new JLabel("Connecte-toi pour commencer à clavarder");
         subtitle.setFont(subtitle.getFont().deriveFont(13.5f));
         subtitle.setForeground(IOS_SUB);
 
@@ -104,7 +104,7 @@ public final class LoginView extends JPanel {
         status.setForeground(IOS_ERROR);
 
         // Little hint row (fun + helpful, subtle)
-        JLabel hint = new JLabel("Astuce : Entrée pour valider · Shift+Tab pour naviguer");
+        JLabel hint = new JLabel("Astuce : Entrée pour valider");
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
         hint.setFont(hint.getFont().deriveFont(11.5f));
         hint.setForeground(new Color(0x9A9AA0));
